@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سوبر ماركت الجوكر</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f2f5;font-family:Arial,sans-serif;text-align:center;padding:10px;color:#222}
+.top{background:#ff1744;color:#fff;padding:16px;border-radius:0 0 20px 20px;max-width:900px;margin:auto}
+.card{background:#fff;border-radius:16px;padding:14px;margin:12px auto;max-width:900px;box-shadow:0 2px 10px #00000012;text-align:right}
+h2{text-align:center;margin:0 0 12px}button{background:#ff1744;color:#fff;border:0;padding:10px 15px;border-radius:10px;font-size:15px;margin:3px;cursor:pointer}
+button.green{background:#00a94f}button.blue{background:#2962ff}button.gray{background:#607d8b}button:disabled{opacity:.5}
+input,select{padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ddd;width:100%;font-size:15px}
+.tabs{display:flex;gap:6px;max-width:900px;margin:10px auto}.tabs button{flex:1;background:#fff;color:#333;border:1px solid #ddd}.tabs button.active{background:#ff1744;color:#fff}
+.prod{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f8f9fa;padding:10px;border-radius:12px;margin:6px 0;text-align:right}
+.prod small{display:block;color:#666;margin-top:4px}.prod button{white-space:nowrap}
+.stat{display:flex;gap:8px}.stat>div{flex:1;background:#fff3f3;padding:12px;border-radius:12px;text-align:center}.stat b{font-size:20px;color:#ff1744}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:#666;font-size:13px}.notice{padding:10px;border-radius:10px;background:#fff4d6;color:#755400;margin:8px auto;max-width:900px}
+@media(max-width:520px){.row{grid-template-columns:1fr}.tabs button{font-size:13px;padding:9px 4px}.prod{align-items:flex-start}}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;top:0;right:0;left:0;background:#fff;padding:20px}}
+</style>
+</head>
+<body>
+<div id="login" class="card" style="text-align:center;max-width:420px;margin-top:40px">
+<h1 style="color:#ff1744;font-size:30px">🃏 سوبر ماركت الجوكر</h1>
+<p>تسجيل الدخول بحساب المتجر</p>
+<input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
+<input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<button id="loginBtn" onclick="login()" style="width:100%;padding:13px">دخول المتجر</button>
+<p id="loginMsg" style="color:#c00"></p>
+</div>
+
+<div id="app" style="display:none">
+<div class="top"><h1>🃏 سوبر ماركت الجوكر</h1><p id="welcome">أهلاً بك</p><p id="todayDate"></p><button class="gray" onclick="logout()">تسجيل خروج</button></div>
+<div class="tabs">
+<button id="tab1" class="active" onclick="showTab(1)">🛒 البيع</button>
+<button id="tab2" onclick="showTab(2)">📦 المخزون</button>
+<button id="tab3" onclick="showTab(3)">📊 المبيعات</button>
+</div>
+<div id="page1">
+<div class="card"><div class="stat"><div>مبيعات اليوم<br><b id="todaySales">0 ج</b></div><div>عدد الفواتير<br><b id="todayCount">0</b></div></div></div>
+<div class="card"><h2>🔍 البحث عن منتج</h2><input id="search" placeholder="اكتب اسم المنتج أو الباركود..." oninput="renderProducts()"></div>
+<div class="card"><h2>🛍️ المنتجات</h2><div id="products">جاري تحميل المنتجات...</div></div>
+<div class="card" id="printArea"><h2>🧾 فاتورة الجوكر</h2><p id="billUser"></p><div id="cart"></div><h2 id="total">الحساب: 0 جنيه</h2>
+<div style="text-align:center"><button class="green" onclick="checkout()">✅ تأكيد البيع</button><button onclick="clearCart()">تصفير</button><button class="blue" onclick="window.print()">🖨️ طباعة الفاتورة</button></div></div>
+</div>
+<div id="page2" style="display:none">
+<div class="card" id="addProductCard"><h2>📦 إضافة منتج للمخزون</h2>
+<input id="pname" placeholder="اسم المنتج"><input id="pbarcode" placeholder="الباركود (اختياري)">
+<div class="row"><input id="pqty" type="number" min="0" step="1" placeholder="الكمية"><input id="pprice" type="number" min="0" step="0.01" placeholder="سعر البيع"></div>
+<div class="row"><input id="pcost" type="number" min="0" step="0.01" placeholder="سعر الشراء"><select id="pcat"></select></div>
+<button onclick="addStock()" style="width:100%">إضافة للمخزون المشترك</button>
+</div>
+<div class="card"><h2>📦 المخزون المشترك</h2><div id="stock">جاري تحميل المخزون...</div></div>
+<div class="card" id="categoryCard"><h2>إدارة الأقسام</h2><input id="newCategory" placeholder="اسم القسم الجديد"><button onclick="addCategory()">إضافة قسم</button><div id="categoriesList"></div></div>
+</div>
+<div id="page3" style="display:none">
+<div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div>
+<div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div>
+</div>
+</div>
+<div id="globalMsg" class="notice" style="display:none"></div>
+
+<script>
+const SUPABASE_URL = "https://hugaxsuaijpanzrbhlbb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_MUOoflqXjelHdCLpuGEOXw_Wb0sZ3Jf";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser=null, userRole="", userName="", products=[], categories=[], cart=[];
+const $ = id => document.getElementById(id);
+const todayISO = () => new Date().toISOString().slice(0,10);
+const money = n => (Number(n)||0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" جنيه";
+function msg(t){$("globalMsg").textContent=t;$("globalMsg").style.display="block";setTimeout(()=>{$("globalMsg").style.display="none"},4500)}
+function setBusy(btn,busy,label){btn.disabled=busy;if(busy)btn.textContent=label;else btn.textContent=btn.dataset.label||"دخول المتجر"}
+async function login(){
+ const btn=$("loginBtn");btn.dataset.label="دخول المتجر";btn.disabled=true;$("loginMsg").textContent="جاري تسجيل الدخول...";
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!email||!password){$("loginMsg").textContent="اكتب البريد الإلكتروني وكلمة المرور";btn.disabled=false;return}
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+ if(error){$("loginMsg").textContent="تعذر الدخول: تأكد من البريد وكلمة المرور";btn.disabled=false;return}
+ const {data:roleData,error:roleError}=await supabaseClient.from("user_roles").select("role").eq("id",data.user.id).single();
+ if(roleError||!roleData){await supabaseClient.auth.signOut();$("loginMsg").textContent="هذا الحساب ليس له دور مسجل في user_roles";btn.disabled=false;return}
+ currentUser=data.user;userRole=String(roleData.role||"").toLowerCase();userName=email;
+ $("login").style.display="none";$("app").style.display="block";$("welcome").textContent="أهلاً "+email+" — "+roleData.role;
+ $("todayDate").textContent=new Date().toLocaleDateString("ar-EG");$("billUser").textContent="المستخدم: "+email;
+ const owner=["owner","مالك"].includes(userRole);
+ $("addProductCard").style.display=owner?"block":"none";$("categoryCard").style.display=owner?"block":"none";
+ await loadAll();
+}
+async function logout(){await supabaseClient.auth.signOut();location.reload()}
+function showTab(n){[1,2,3].forEach(i=>{$("page"+i).style.display=i===n?"block":"none";$("tab"+i).className=i===n?"active":""})}
+async function loadAll(){await loadCategories();await loadProducts();await loadSales();subscribeChanges()}
+async function loadCategories(){
+ const {data,error}=await supabaseClient.from("categories").select("id,name").order("name");
+ if(error){msg("خطأ تحميل الأقسام: "+error.message);return}
+ categories=data||[];$("pcat").innerHTML=categories.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+ $("categoriesList").innerHTML=categories.map(c=>`<div class="prod"><b>${escapeHtml(c.name)}</b></div>`).join("")||"لا توجد أقسام";
+}
+async function loadProducts(){
+ const {data,error}=await supabaseClient.from("products").select("id,name,category_id,code,price,cost,quantity").order("name");
+ if(error){$("products").textContent="تعذر تحميل المنتجات: "+error.message;$("stock").textContent="تعذر تحميل المخزون: "+error.message;return}
+ products=data||[];renderProducts();renderStock();
+}
+function catName(id){return categories.find(c=>c.id===id)?.name||"بدون قسم"}
+function renderProducts(){
+ const q=($("search").value||"").trim().toLowerCase();
+ const found=products.filter(p=>(p.name||"").toLowerCase().includes(q)||(p.code||"").toLowerCase().includes(q));
+ $("products").innerHTML=found.map(p=>`<div class="prod"><div><b>${escapeHtml(p.name)}</b><small>${escapeHtml(catName(p.category_id))} • ${money(p.price)} • المتاح: ${Number(p.quantity)||0}</small></div><button class="green" onclick="addToCart('${p.id}')">أضف +</button></div>`).join("")||"لا توجد منتجات مطابقة";
+}
+function renderStock(){
+ $("stock").innerHTML=products.map(p=>`<div class="prod"><div><b>${escapeHtml(p.name)}</b><small>${escapeHtml(catName(p.category_id))} • الكمية: ${Number(p.quantity)||0} • بيع: ${money(p.price)} • شراء: ${money(p.cost)}</small></div>${["owner","مالك"].includes(userRole)?`<button onclick="deleteStock('${p.id}')">حذف</button>`:""}</div>`).join("")||"المخزون فاضي";
+}
+function addToCart(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ const line=cart.find(x=>x.id===id);
+ const inCart=line?line.qty:0;
+ if(inCart>=Number(p.quantity)){msg("الكمية المتاحة غير كافية");return}
+ if(line)line.qty++;else cart.push({id:p.id,name:p.name,price:Number(p.price)||0,qty:1});
+ renderCart();
+}
+function changeQty(id,delta){
+ const line=cart.find(x=>x.id===id),p=products.find(x=>x.id===id);if(!line||!p)return;
+ if(delta>0&&line.qty>=Number(p.quantity)){msg("الكمية المتاحة غير كافية");return}
+ line.qty+=delta;if(line.qty<=0)cart=cart.filter(x=>x.id!==id);renderCart();
+}
+function renderCart(){
+ const total=cart.reduce((s,x)=>s+x.price*x.qty,0);
+ $("cart").innerHTML=cart.map(x=>`<div class="prod"><div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} × ${x.qty} = ${money(x.price*x.qty)}</small></div><div><button onclick="changeQty('${x.id}',-1)">−</button><button onclick="changeQty('${x.id}',1)">+</button></div></div>`).join("")||"الفاتورة فارغة";
+ $("total").textContent="الحساب: "+money(total);
+}
+function clearCart(){cart=[];renderCart()}
+async function checkout(){
+ if(!cart.length){msg("الفاتورة فارغة");return}
+ const p_items=cart.map(x=>({product_id:x.id,quantity:x.qty}));
+ const {data:saleId,error}=await supabaseClient.rpc("complete_sale",{p_items,p_username:userName});
+ if(error){msg("لم يتم تسجيل البيع: "+error.message);return}
+ msg("تم تسجيل البيع وتحديث المخزون بنجاح");
+ clearCart();
+ await loadProducts();
+ await loadSales();
+}
+async function addStock(){
+ const name=$("pname").value.trim(),quantity=Number($("pqty").value),price=Number($("pprice").value),cost=Number($("pcost").value),category_id=$("pcat").value||null,code=$("pbarcode").value.trim()||null;
+ if(!name||!Number.isFinite(quantity)||quantity<0||!Number.isFinite(price)||price<0){msg("أدخل اسم المنتج والكمية والسعر بشكل صحيح");return}
+ const {error}=await supabaseClient.from("products").insert({name,quantity,price,cost:cost||0,category_id,code});
+ if(error){msg("تعذرت إضافة المنتج: "+error.message);return}
+ ["pname","pqty","pprice","pcost","pbarcode"].forEach(id=>$(id).value="");msg("تمت إضافة المنتج للمخزون");await loadProducts();
+}
+async function addCategory(){
+ const name=$("newCategory").value.trim();if(!name){msg("اكتب اسم القسم");return}
+ const {error}=await supabaseClient.from("categories").insert({name});
+ if(error){msg("تعذرت إضافة القسم: "+error.message);return}
+ $("newCategory").value="";await loadCategories();msg("تمت إضافة القسم");
+}
+async function deleteStock(id){
+ if(!confirm("هل تريد حذف المنتج؟"))return;
+ const {error}=await supabaseClient.from("products").delete().eq("id",id);
+ if(error){msg("تعذر حذف المنتج: "+error.message);return}
+ await loadProducts();msg("تم حذف المنتج");
+}
+async function loadSales(){
+ const {data,error}=await supabaseClient.from("sales").select("id,user_id,username,items,total,sale_date,created_at").eq("sale_date",todayISO()).order("created_at",{ascending:false});
+ if(error){$("salesList").textContent="تعذر تحميل المبيعات: "+error.message;return}
+ let sum=0,totals={};const rows=data||[];
+ $("salesList").innerHTML=rows.map(s=>{sum+=Number(s.total)||0;const u=s.username||"مستخدم";totals[u]=(totals[u]||0)+(Number(s.total)||0);const items=Array.isArray(s.items)?s.items.map(i=>`${escapeHtml(i.name||"منتج")} × ${Number(i.quantity)||1}`).join("، "):"";return `<div class="prod"><div><b>${money(s.total)}</b><small>${escapeHtml(u)} • ${new Date(s.created_at).toLocaleString("ar-EG")}<br>${items}</small></div></div>`}).join("")||"لا توجد مبيعات اليوم";
+ $("todaySales").textContent=money(sum);$("todayCount").textContent=rows.length;
+ $("topProduct").innerHTML=Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([u,v])=>`<div>${escapeHtml(u)}: <b>${money(v)}</b></div>`).join("")||"لا توجد مبيعات اليوم";
+}
+function subscribeChanges(){
+ supabaseClient.channel("joker-live").on("postgres_changes",{event:"*",schema:"public",table:"products"},()=>loadProducts()).on("postgres_changes",{event:"*",schema:"public",table:"categories"},()=>loadCategories()).on("postgres_changes",{event:"*",schema:"public",table:"sales"},()=>loadSales()).subscribe();
+}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("todayDate").textContent=new Date().toLocaleDateString("ar-EG");
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+renderCart();
+</script>
+</body>
+</html>
