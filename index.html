@@ -82,6 +82,14 @@ input:focus,select:focus{border-color:#f05a73;box-shadow:0 0 0 3px #e51b3e14;bac
 <div class="row"><input id="pcost" type="number" min="0" step="0.01" placeholder="سعر الشراء"><select id="pcat"></select></div>
 <button onclick="addStock()" style="width:100%">إضافة للمخزون المشترك</button>
 </div>
+
+<div class="card" id="catalogCard">
+ <h2>🧺 إضافة كتالوج منتجات السوبر ماركت</h2>
+ <p class="muted">سيضيف الأقسام والمنتجات الناقصة فقط، ولن يكرر الموجود أو يحذف أي بيانات.</p>
+ <button class="green" onclick="importSupermarketCatalog()" style="width:100%">إضافة المنتجات والأقسام الأساسية</button>
+ <small class="muted">ستُضاف المنتجات بكمية وسعر شراء وبيع = صفر، ثم يمكنك إدخال الأسعار والكميات من تعديل المخزون.</small>
+</div>
+
 <div class="card"><h2>📦 المخزون المشترك</h2><div id="stock">جاري تحميل المخزون...</div></div>
 <div class="card" id="categoryCard"><h2>إدارة الأقسام</h2><input id="newCategory" placeholder="اسم القسم الجديد"><button onclick="addCategory()">إضافة قسم</button><div id="categoriesList"></div></div>
 </div>
@@ -311,6 +319,64 @@ async function loadSales(){
 function subscribeChanges(){
  supabaseClient.channel("joker-live").on("postgres_changes",{event:"*",schema:"public",table:"products"},()=>loadProducts()).on("postgres_changes",{event:"*",schema:"public",table:"categories"},()=>loadCategories()).on("postgres_changes",{event:"*",schema:"public",table:"sales"},()=>loadSales()).subscribe();
 }
+
+const SUPERMARKET_CATALOG = {
+ "مشروبات": ["مياه صغيرة","مياه كبيرة","مياه معدنية","بيبسي","كوكاكولا","سبرايت","فانتا","ميرندا","شويبس","فيروز","سفن أب","عصير مانجو","عصير برتقال","عصير تفاح","عصير جوافة","عصير قصب","عصير بودرة","مشروب طاقة","مشروب شعير","لبن بالشوكولاتة"],
+ "قسم القهوة": ["قهوة تركي سادة","قهوة تركي محوج","قهوة فرنساوي","قهوة اسبريسو","قهوة سريعة الذوبان","نسكافيه كلاسيك","نسكافيه جولد","نسكافيه 3 في 1","كابتشينو","موكا","لاتيه","قهوة بندق","قهوة بالبندق","قهوة خضراء","بن فاتح","بن وسط","بن غامق","بن محوج","بن سادة","بن اسبريسو","قهوة ديكاف","أكياس قهوة فردية","ظرف كابتشينو","ظرف موكا","مبيض قهوة","كريمر قهوة","سكر بني للقهوة","هيل للقهوة","كاكاو خام","هوت شوكليت","لبن بودرة للقهوة","فلاتر قهوة","أكواب قهوة ورقية"],
+ "ألبان وجبن": ["لبن كامل الدسم","لبن خالي الدسم","لبن نصف دسم","لبن بودرة","زبادي","زبادي فواكه","جبنة بيضاء","جبنة فيتا","جبنة رومي","جبنة شيدر","جبنة موتزاريلا","جبنة مثلثات","جبنة كريمي","قشطة","كريمة طبخ","زبدة","سمنة","بيض"],
+ "بقالة وحبوب": ["أرز","مكرونة","شعرية","دقيق","سكر","ملح","زيت عباد الشمس","زيت ذرة","زيت خليط","سمنة نباتي","عدس أصفر","عدس بجبة","فول جاف","فول معلب","فاصوليا","لوبيا","حمص","برغل","فريك","شوفان","نشا","بيكنج بودر","خميرة فورية","خل","صلصة طماطم","طحينة","عسل أسود","عسل أبيض","مربى","حلاوة طحينية"],
+ "مخبوزات": ["عيش فينو","خبز بلدي","توست أبيض","توست أسمر","بقسماط","باتيه","كرواسون","كيك","كيك مغلف","دونات","عيش شامي","عيش برجر","عيش حواوشي"],
+ "تسالي وشيبسي": ["شيبسي","بسكويت سادة","بسكويت محشو","ويفر","شوكولاتة","لبان","مصاصات","حلوى","جيلي","لب وسوداني","فشار","مقرمشات","كراكرز","كيك رول","بونبون"],
+ "معلبات وصلصات": ["تونة","سردين","لانشون معلب","ذرة حلوة","فطر معلب","زيتون","مخلل","كاتشب","مايونيز","مستردة","صوص باربكيو","صلصة حارة","خلطة شوربة"],
+ "منظفات": ["مسحوق غسيل","سائل غسيل","منعم ملابس","كلور","مطهر أرضيات","سائل أطباق","صابون غسيل","منظف زجاج","مناديل مطبخ","أكياس قمامة","إسفنجة مواعين","معطر جو"],
+ "عناية شخصية": ["صابون استحمام","شامبو","بلسم شعر","معجون أسنان","فرشاة أسنان","غسول فم","مزيل عرق","كريم شعر","كريم مرطب","شفرة حلاقة","مناديل ورقية","فوط صحية"],
+ "توابل ومكسرات": ["فلفل أسود","كمون","كزبرة ناشفة","شطة","كركم","قرفة","بهارات مشكلة","بهارات فراخ","بهارات لحمة","ورق لورا","حبهان","يانسون","نعناع","كركديه","سمسم","جوز هند","زبيب","فول سوداني","لوز","كاجو"],
+ "مجمدات": ["بطاطس مجمدة","خضار مشكل مجمد","بسلة مجمدة","ملوخية مجمدة","برجر مجمد","ناجتس","سجق مجمد","آيس كريم"]
+};
+
+async function importSupermarketCatalog(){
+ const btn = document.querySelector('#catalogCard button');
+ if(btn){btn.disabled=true;btn.textContent="جاري إضافة المنتجات...";}
+ try{
+  const {data: cats, error: catErr} = await supabaseClient.from("categories").select("id,name");
+  if(catErr) throw catErr;
+  const categoryMap = new Map((cats||[]).map(c=>[c.name.trim(),c.id]));
+  for(const categoryName of Object.keys(SUPERMARKET_CATALOG)){
+   if(!categoryMap.has(categoryName)){
+    const {data, error} = await supabaseClient.from("categories").insert({name:categoryName}).select("id,name").single();
+    if(error) throw new Error("تعذر إضافة قسم "+categoryName+": "+error.message);
+    categoryMap.set(data.name.trim(),data.id);
+   }
+  }
+  const {data: existing, error: prodErr} = await supabaseClient.from("products").select("name,category_id");
+  if(prodErr) throw prodErr;
+  const existingKeys = new Set((existing||[]).map(p=>`${p.category_id}::${(p.name||"").trim().toLowerCase()}`));
+  let added=0, skipped=0;
+  for(const [categoryName, names] of Object.entries(SUPERMARKET_CATALOG)){
+   const category_id=categoryMap.get(categoryName);
+   const missing=names.filter(name=>{
+    const key=`${category_id}::${name.trim().toLowerCase()}`;
+    if(existingKeys.has(key)){skipped++;return false;}
+    existingKeys.add(key);return true;
+   });
+   for(let i=0;i<missing.length;i+=20){
+    const batch=missing.slice(i,i+20).map(name=>({name,category_id,quantity:0,price:0,cost:0,code:null}));
+    const {error}=await supabaseClient.from("products").insert(batch);
+    if(error) throw new Error("تعذرت إضافة منتجات قسم "+categoryName+": "+error.message);
+    added+=batch.length;
+   }
+  }
+  await loadCategories();
+  await loadProducts();
+  msg(`تمت إضافة ${added} منتج جديد. تم تخطي ${skipped} منتج موجود بالفعل. أدخل الأسعار والكميات من المخزون.`);
+ }catch(e){
+  msg("حصلت مشكلة أثناء الإضافة: "+(e.message||e));
+  await loadCategories();await loadProducts();
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent="إضافة المنتجات والأقسام الأساسية";}
+ }
+}
+
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("todayDate").textContent=new Date().toLocaleDateString("ar-EG");
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
