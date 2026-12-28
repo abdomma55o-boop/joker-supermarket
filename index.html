@@ -102,7 +102,7 @@ async function login(){
  await loadAll();
 }
 async function logout(){await supabaseClient.auth.signOut();location.reload()}
-function showTab(n){[1,2,3,4].forEach(i=>{if($("page"+i))$("page"+i).style.display=i===n?"block":"none";if($("tab"+i))$("tab"+i).className=i===n?"active":""})}
+function showTab(n){[1,2,3,4].forEach(i=>{if($("page"+i))$("page"+i).style.display=i===n?"block":"none";if($("tab"+i))$("tab"+i).className=i===n?"active":""});if(n===4)loadUsers()}
 async function loadAll(){await loadCategories();await loadProducts();await loadSales();subscribeChanges()}
 async function loadCategories(){
  const {data,error}=await supabaseClient.from("categories").select("id,name").order("name");
@@ -166,13 +166,38 @@ async function createUser(){
  ["newUserName","newUserEmail","newUserPassword"].forEach(id=>$(id).value="");
  msg("تم إنشاء حساب المستخدم بنجاح");await loadUsers();
 }
+
 async function loadUsers(){
  if(!["owner","مالك"].includes(userRole))return;
  $("usersList").textContent="جاري تحميل المستخدمين...";
  const {data,error}=await supabaseClient.functions.invoke("goker-admin-users",{body:{action:"list"}});
  if(error||data?.error){$("usersList").textContent="تعذر تحميل المستخدمين: "+(data?.error||error?.message||"خطأ غير معروف");return}
  const users=data?.users||[];
- $("usersList").innerHTML=users.map(u=>`<div class="prod"><div><b>${escapeHtml(u.name||u.email||"مستخدم")}</b><small>${escapeHtml(u.email||"")} • ${u.role==="owner"?"مالك":"موظف"} • ${u.confirmed?"مفعّل":"بانتظار التأكيد"}</small></div></div>`).join("")||"لا يوجد مستخدمون";
+ $("usersList").innerHTML=users.map(u=>`
+  <div class="prod">
+   <div>
+    <b>${escapeHtml(u.name||u.email||"مستخدم")}</b>
+    <small>${escapeHtml(u.email||"")} • ${u.role==="owner"?"مالك":"موظف"} • ${u.confirmed?"مفعّل":"بانتظار التأكيد"}</small>
+   </div>
+   <button type="button" class="blue" onclick="editUserName('${escapeHtml(u.id)}')">تعديل الاسم</button>
+  </div>
+ `).join("")||"لا يوجد مستخدمون";
+}
+
+async function editUserName(userId){
+ const entered=prompt("اكتب الاسم الجديد:");
+ if(entered===null)return;
+ const name=entered.trim();
+ if(!name){msg("اكتب الاسم الجديد");return}
+ const {data,error}=await supabaseClient.functions.invoke("goker-admin-users",{
+  body:{action:"update_name",userId,name}
+ });
+ if(error||data?.error){
+  msg("تعذر تعديل الاسم: "+(data?.error||error?.message||"خطأ غير معروف"));
+  return;
+ }
+ msg("تم تعديل الاسم بنجاح");
+ await loadUsers();
 }
 
 async function addStock(){
