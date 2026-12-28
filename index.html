@@ -37,6 +37,7 @@ input,select{padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ddd;
 <button id="tab1" class="active" onclick="showTab(1)">🛒 البيع</button>
 <button id="tab2" onclick="showTab(2)">📦 المخزون</button>
 <button id="tab3" onclick="showTab(3)">📊 المبيعات</button>
+<button id="tab4" style="display:none" onclick="showTab(4)">👥 المستخدمون</button>
 </div>
 <div id="page1">
 <div class="card"><div class="stat"><div>مبيعات اليوم<br><b id="todaySales">0 ج</b></div><div>عدد الفواتير<br><b id="todayCount">0</b></div></div></div>
@@ -58,6 +59,17 @@ input,select{padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ddd;
 <div id="page3" style="display:none">
 <div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div>
 <div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div>
+</div>
+<div id="page4" style="display:none">
+<div class="card"><h2>👥 إضافة مستخدم جديد</h2>
+<p class="muted">أدخل بيانات الحساب وحدد صلاحية المستخدم.</p>
+<input id="newUserName" placeholder="اسم المستخدم">
+<input id="newUserEmail" type="email" placeholder="البريد الإلكتروني">
+<input id="newUserPassword" type="password" minlength="6" placeholder="كلمة المرور (6 أحرف على الأقل)">
+<select id="newUserRole"><option value="employee">موظف</option><option value="owner">مالك</option></select>
+<button class="green" onclick="createUser()" style="width:100%">إضافة المستخدم</button>
+</div>
+<div class="card"><h2>📋 المستخدمون المسجلون</h2><div id="usersList">اضغط تحميل لعرض المستخدمين</div><button class="blue" onclick="loadUsers()">تحديث القائمة</button></div>
 </div>
 </div>
 <div id="globalMsg" class="notice" style="display:none"></div>
@@ -85,11 +97,12 @@ async function login(){
  $("login").style.display="none";$("app").style.display="block";$("welcome").textContent="أهلاً "+email+" — "+roleData.role;
  $("todayDate").textContent=new Date().toLocaleDateString("ar-EG");$("billUser").textContent="المستخدم: "+email;
  const owner=["owner","مالك"].includes(userRole);
+ $("tab4").style.display=owner?"block":"none";
  $("addProductCard").style.display=owner?"block":"none";$("categoryCard").style.display=owner?"block":"none";
  await loadAll();
 }
 async function logout(){await supabaseClient.auth.signOut();location.reload()}
-function showTab(n){[1,2,3].forEach(i=>{$("page"+i).style.display=i===n?"block":"none";$("tab"+i).className=i===n?"active":""})}
+function showTab(n){[1,2,3,4].forEach(i=>{if($("page"+i))$("page"+i).style.display=i===n?"block":"none";if($("tab"+i))$("tab"+i).className=i===n?"active":""})}
 async function loadAll(){await loadCategories();await loadProducts();await loadSales();subscribeChanges()}
 async function loadCategories(){
  const {data,error}=await supabaseClient.from("categories").select("id,name").order("name");
@@ -140,6 +153,28 @@ async function checkout(){
  await loadProducts();
  await loadSales();
 }
+
+async function createUser(){
+ if(!["owner","مالك"].includes(userRole)){msg("غير مسموح: هذه الصفحة للمالك فقط");return}
+ const name=$("newUserName").value.trim(),email=$("newUserEmail").value.trim(),password=$("newUserPassword").value,role=$("newUserRole").value;
+ if(!name||!email||password.length<6){msg("اكتب الاسم والبريد وكلمة مرور لا تقل عن 6 أحرف");return}
+ const btn=document.querySelector('#page4 button.green');btn.disabled=true;btn.textContent="جاري إنشاء الحساب...";
+ const {data,error}=await supabaseClient.functions.invoke("joker-admin-users",{body:{action:"create",name,email,password,role}});
+ btn.disabled=false;btn.textContent="إضافة المستخدم";
+ if(error){msg("تعذر إنشاء المستخدم: "+(error.message||"تحقق من إعداد وظيفة الإدارة"));return}
+ if(data?.error){msg("تعذر إنشاء المستخدم: "+data.error);return}
+ ["newUserName","newUserEmail","newUserPassword"].forEach(id=>$(id).value="");
+ msg("تم إنشاء حساب المستخدم بنجاح");await loadUsers();
+}
+async function loadUsers(){
+ if(!["owner","مالك"].includes(userRole))return;
+ $("usersList").textContent="جاري تحميل المستخدمين...";
+ const {data,error}=await supabaseClient.functions.invoke("joker-admin-users",{body:{action:"list"}});
+ if(error||data?.error){$("usersList").textContent="تعذر تحميل المستخدمين: "+(data?.error||error?.message||"خطأ غير معروف");return}
+ const users=data?.users||[];
+ $("usersList").innerHTML=users.map(u=>`<div class="prod"><div><b>${escapeHtml(u.name||u.email||"مستخدم")}</b><small>${escapeHtml(u.email||"")} • ${u.role==="owner"?"مالك":"موظف"} • ${u.confirmed?"مفعّل":"بانتظار التأكيد"}</small></div></div>`).join("")||"لا يوجد مستخدمون";
+}
+
 async function addStock(){
  const name=$("pname").value.trim(),quantity=Number($("pqty").value),price=Number($("pprice").value),cost=Number($("pcost").value),category_id=$("pcat").value||null,code=$("pbarcode").value.trim()||null;
  if(!name||!Number.isFinite(quantity)||quantity<0||!Number.isFinite(price)||price<0){msg("أدخل اسم المنتج والكمية والسعر بشكل صحيح");return}
