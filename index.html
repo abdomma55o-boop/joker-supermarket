@@ -3,27 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>سوبر ماركت الجوكر</title>
+<title>يحيى الجوكر | سوبر ماركت الجوكر</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f0f2f5;font-family:Arial,sans-serif;text-align:center;padding:10px;color:#222}
-.top{background:#ff1744;color:#fff;padding:16px;border-radius:0 0 20px 20px;max-width:900px;margin:auto}
-.card{background:#fff;border-radius:16px;padding:14px;margin:12px auto;max-width:900px;box-shadow:0 2px 10px #00000012;text-align:right}
-h2{text-align:center;margin:0 0 12px}button{background:#ff1744;color:#fff;border:0;padding:10px 15px;border-radius:10px;font-size:15px;margin:3px;cursor:pointer}
-button.green{background:#00a94f}button.blue{background:#2962ff}button.gray{background:#607d8b}button:disabled{opacity:.5}
-input,select{padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ddd;width:100%;font-size:15px}
-.tabs{display:flex;gap:6px;max-width:900px;margin:10px auto}.tabs button{flex:1;background:#fff;color:#333;border:1px solid #ddd}.tabs button.active{background:#ff1744;color:#fff}
-.prod{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f8f9fa;padding:10px;border-radius:12px;margin:6px 0;text-align:right}
-.prod small{display:block;color:#666;margin-top:4px}.prod button{white-space:nowrap}
-.stat{display:flex;gap:8px}.stat>div{flex:1;background:#fff3f3;padding:12px;border-radius:12px;text-align:center}.stat b{font-size:20px;color:#ff1744}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:#666;font-size:13px}.notice{padding:10px;border-radius:10px;background:#fff4d6;color:#755400;margin:8px auto;max-width:900px}
-@media(max-width:520px){.row{grid-template-columns:1fr}.tabs button{font-size:13px;padding:9px 4px}.prod{align-items:flex-start}}
-@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;top:0;right:0;left:0;background:#fff;padding:20px}}
+:root{--red:#e51b3e;--red2:#ff4964;--ink:#20212a;--muted:#747783;--paper:#f4f5f8;--line:#ececf1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font-family:Arial,Tahoma,sans-serif;text-align:center;padding:12px;color:var(--ink)}
+#login{border:1px solid var(--line);border-radius:25px!important;box-shadow:0 18px 55px #24243a14!important;padding:28px!important}
+#login h1{color:var(--red)!important;letter-spacing:.2px}
+#login:before{content:"🃏";display:grid;place-items:center;width:76px;height:76px;margin:0 auto 12px;border-radius:24px;background:linear-gradient(145deg,var(--red),#9f0927);color:white;font-size:38px;box-shadow:0 9px 22px #e51b3e35}
+.top{position:relative;overflow:hidden;background:linear-gradient(125deg,#191a22 0%,#30313d 52%,#a50e2b 100%);color:#fff;padding:23px 18px;border-radius:24px;max-width:980px;margin:0 auto 14px;box-shadow:0 14px 35px #16162224;text-align:right}
+.top:after{content:"🃏";position:absolute;left:18px;top:5px;font-size:92px;opacity:.09;transform:rotate(-12deg);pointer-events:none}
+.brand-line{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+.brand-mark{width:58px;height:58px;flex:0 0 58px;border-radius:19px;background:linear-gradient(145deg,#ff526d,#c70c31);display:grid;place-items:center;font-size:31px;box-shadow:0 7px 18px #0004}
+.brand-copy h1{margin:0;font-size:27px;line-height:1.3}
+.brand-copy p{margin:4px 0 0;color:#ffe1e7;font-size:13px}
+.welcome-line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #ffffff2b;position:relative;z-index:1}
+#welcome{margin:0;font-size:16px;font-weight:bold}
+#todayDate{margin:5px 0 0;color:#f4cbd2;font-size:12px}
+.top .gray{background:#ffffff1c;border:1px solid #ffffff45}
+.card{background:#fff;border:1px solid var(--line);border-radius:19px;padding:16px;margin:12px auto;max-width:980px;box-shadow:0 5px 20px #22222a08;text-align:right}
+h2{text-align:right;margin:0 0 13px;font-size:18px;color:#292a34}
+button{background:var(--red);color:#fff;border:0;padding:11px 16px;border-radius:12px;font-size:14px;font-weight:bold;margin:3px;cursor:pointer;transition:transform .15s,filter .15s}
+button:active{transform:scale(.97)}button:hover{filter:brightness(.96)}
+button.green{background:#159b61}button.blue{background:#4657c8}button.gray{background:#555967}button:disabled{opacity:.5;cursor:not-allowed}
+input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedfe6;background:#fbfbfd;width:100%;font-size:15px;outline:none}
+input:focus,select:focus{border-color:#f05a73;box-shadow:0 0 0 3px #e51b3e14;background:#fff}
+.tabs{display:flex;gap:8px;max-width:980px;margin:12px auto;position:sticky;top:5px;z-index:5;background:#f4f5f8eF;padding:5px;border-radius:16px;backdrop-filter:blur(8px)}
+.tabs button{flex:1;background:#fff;color:#565866;border:1px solid #e7e7ed;margin:0;padding:12px 7px;border-radius:12px;box-shadow:0 2px 7px #20202a08}
+.tabs button.active{background:linear-gradient(120deg,var(--red),#c50f34);color:#fff;border-color:transparent;box-shadow:0 5px 13px #e51b3e35}
+.prod{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fafafd;border:1px solid #eeeeF3;padding:11px;border-radius:13px;margin:7px 0;text-align:right}
+.prod small{display:block;color:var(--muted);margin-top:5px;line-height:1.6}.prod button{white-space:nowrap}
+.stat{display:flex;gap:10px}.stat>div{flex:1;background:linear-gradient(145deg,#fff4f5,#fff);border:1px solid #ffe1e6;padding:15px 10px;border-radius:15px;text-align:center;color:#62636d;font-size:13px}.stat b{display:inline-block;margin-top:5px;font-size:20px;color:var(--red)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:var(--muted);font-size:13px}.notice{padding:10px;border-radius:10px;background:#fff4d6;color:#755400;margin:8px auto;max-width:900px}
+#globalMsg{border-radius:12px!important;box-shadow:0 6px 20px #0002}
+@media(max-width:520px){body{padding:8px}.top{padding:19px 14px;border-radius:19px}.brand-mark{width:50px;height:50px;flex-basis:50px;border-radius:16px;font-size:27px}.brand-copy h1{font-size:23px}.tabs{gap:5px}.tabs button{font-size:12px;padding:10px 3px}.card{padding:13px;border-radius:16px}.row{grid-template-columns:1fr}.prod{align-items:flex-start}.stat{gap:6px}.stat>div{padding:12px 5px}.stat b{font-size:17px}}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;top:0;right:0;left:0;background:#fff;padding:20px;border:0;box-shadow:none}}
 </style>
 </head>
 <body>
 <div id="login" class="card" style="text-align:center;max-width:420px;margin-top:40px">
-<h1 style="color:#ff1744;font-size:30px">🃏 سوبر ماركت الجوكر</h1>
+<h1 style="color:#ff1744;font-size:30px">🃏 يحيى الجوكر</h1>
 <p>تسجيل الدخول بحساب المتجر</p>
 <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
 <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
@@ -32,7 +52,16 @@ input,select{padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ddd;
 </div>
 
 <div id="app" style="display:none">
-<div class="top"><h1>🃏 سوبر ماركت الجوكر</h1><p id="welcome">أهلاً بك</p><p id="todayDate"></p><button class="gray" onclick="logout()">تسجيل خروج</button></div>
+<div class="top">
+ <div class="brand-line">
+  <div class="brand-mark" aria-hidden="true">🃏</div>
+  <div class="brand-copy"><h1>يحيى الجوكر</h1><p>سوبر ماركت الجوكر • إدارة ومبيعات بذكاء</p></div>
+ </div>
+ <div class="welcome-line">
+  <div><p id="welcome">أهلاً بك</p><p id="todayDate"></p></div>
+  <button class="gray" onclick="logout()">تسجيل خروج</button>
+ </div>
+</div>
 <div class="tabs">
 <button id="tab1" class="active" onclick="showTab(1)">🛒 البيع</button>
 <button id="tab2" onclick="showTab(2)">📦 المخزون</button>
@@ -43,7 +72,7 @@ input,select{padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ddd;
 <div class="card"><div class="stat"><div>مبيعات اليوم<br><b id="todaySales">0 ج</b></div><div>عدد الفواتير<br><b id="todayCount">0</b></div></div></div>
 <div class="card"><h2>🔍 البحث عن منتج</h2><input id="search" placeholder="اكتب اسم المنتج أو الباركود..." oninput="renderProducts()"></div>
 <div class="card"><h2>🛍️ المنتجات</h2><div id="products">جاري تحميل المنتجات...</div></div>
-<div class="card" id="printArea"><h2>🧾 فاتورة الجوكر</h2><p id="billUser"></p><div id="cart"></div><h2 id="total">الحساب: 0 جنيه</h2>
+<div class="card" id="printArea"><h2>🧾 فاتورة يحيى الجوكر</h2><p id="billUser"></p><div id="cart"></div><h2 id="total">الحساب: 0 جنيه</h2>
 <div style="text-align:center"><button class="green" onclick="checkout()">✅ تأكيد البيع</button><button onclick="clearCart()">تصفير</button><button class="blue" onclick="window.print()">🖨️ طباعة الفاتورة</button></div></div>
 </div>
 <div id="page2" style="display:none">
@@ -97,9 +126,9 @@ async function enterApp(user){
   $("loginBtn").disabled=false;
   return false;
  }
- currentUser=user;userRole=String(roleData.role||"").toLowerCase();userName=user.email||"مستخدم";
+ currentUser=user;userRole=String(roleData.role||"").toLowerCase();userName=(user.user_metadata&&user.user_metadata.display_name)||(["owner","مالك"].includes(userRole)?"يحيى عبد العظيم":(user.email||"مستخدم"));
  $("login").style.display="none";$("app").style.display="block";
- $("welcome").textContent="أهلاً "+userName+" — "+roleData.role;
+ $("welcome").textContent="أهلاً بيك يا "+userName+" 👋";
  $("todayDate").textContent=new Date().toLocaleDateString("ar-EG");
  $("billUser").textContent="المستخدم: "+userName;
  const owner=["owner","مالك"].includes(userRole);
