@@ -37,6 +37,7 @@ input,select{padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ddd;
 <button id="tab1" class="active" onclick="showTab(1)">🛒 البيع</button>
 <button id="tab2" onclick="showTab(2)">📦 المخزون</button>
 <button id="tab3" onclick="showTab(3)">📊 المبيعات</button>
+<button id="tab4" style="display:none" onclick="showTab(4)">👥 المستخدمون</button>
 </div>
 <div id="page1">
 <div class="card"><div class="stat"><div>مبيعات اليوم<br><b id="todaySales">0 ج</b></div><div>عدد الفواتير<br><b id="todayCount">0</b></div></div></div>
@@ -59,15 +60,25 @@ input,select{padding:11px;margin:5px 0;border-radius:10px;border:1px solid #ddd;
 <div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div>
 <div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div>
 </div>
+<div id="page4" style="display:none">
+<div class="card"><h2>👥 إضافة مستخدم جديد</h2>
+<p class="muted">أدخل بيانات الحساب وحدد صلاحية المستخدم.</p>
+<input id="newUserName" placeholder="اسم المستخدم">
+<input id="newUserEmail" type="email" placeholder="البريد الإلكتروني">
+<input id="newUserPassword" type="password" minlength="6" placeholder="كلمة المرور (6 أحرف على الأقل)">
+<select id="newUserRole"><option value="employee">موظف</option><option value="owner">مالك</option></select>
+<button class="green" onclick="createUser()" style="width:100%">إضافة المستخدم</button>
+</div>
+<div class="card"><h2>📋 المستخدمون المسجلون</h2><div id="usersList">اضغط تحميل لعرض المستخدمين</div><button class="blue" onclick="loadUsers()">تحديث القائمة</button></div>
+</div>
 </div>
 <div id="globalMsg" class="notice" style="display:none"></div>
 
 <script>
 const SUPABASE_URL = "https://hugaxsuaijpanzrbhlbb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_MUOoflqXjelHdCLpuGEOXw_Wb0sZ3Jf";
-// حفظ الجلسة على نفس الجهاز حتى يضغط المستخدم على "تسجيل خروج".
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
- auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+ auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
 });
 
 let currentUser=null, userRole="", userName="", products=[], categories=[], cart=[];
@@ -75,11 +86,7 @@ const $ = id => document.getElementById(id);
 const todayISO = () => new Date().toISOString().slice(0,10);
 const money = n => (Number(n)||0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" جنيه";
 function msg(t){$("globalMsg").textContent=t;$("globalMsg").style.display="block";setTimeout(()=>{$("globalMsg").style.display="none"},4500)}
-function setLoginBusy(busy,message){
- $("loginBtn").disabled=busy;
- $("loginMsg").textContent=message||"";
- $("loginBtn").textContent=busy?"جاري الدخول...":"دخول المتجر";
-}
+function setBusy(btn,busy,label){btn.disabled=busy;if(busy)btn.textContent=label;else btn.textContent=btn.dataset.label||"دخول المتجر"}
 async function enterApp(user){
  const {data:roleData,error:roleError}=await supabaseClient.from("user_roles").select("role").eq("id",user.id).single();
  if(roleError||!roleData){
@@ -96,58 +103,70 @@ async function enterApp(user){
  $("todayDate").textContent=new Date().toLocaleDateString("ar-EG");
  $("billUser").textContent="المستخدم: "+userName;
  const owner=["owner","مالك"].includes(userRole);
- $("addProductCard").style.display=owner?"block":"none";
+ // الموظف يستطيع إضافة وتعديل المخزون، والمالك وحده يدير الأقسام والمستخدمين والحذف.
+ $("addProductCard").style.display="block";
  $("categoryCard").style.display=owner?"block":"none";
+ $("tab4").style.display=owner?"block":"none";
  await loadAll();
  return true;
 }
 async function login(){
+ const btn=$("loginBtn");
  const email=$("email").value.trim(),password=$("password").value;
- if(!email||!password){$("loginMsg").textContent="اكتب البريد الإلكتروني وكلمة المرور";return}
- setLoginBusy(true,"جاري تسجيل الدخول...");
+ if(!email||!password){btn.disabled=false;$("loginMsg").textContent="اكتب البريد الإلكتروني وكلمة المرور";return}
+ btn.disabled=true;btn.textContent="جاري الدخول...";$("loginMsg").textContent="";
  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
- if(error){setLoginBusy(false,"تعذر الدخول: تأكد من البريد وكلمة المرور");return}
+ if(error){$("loginMsg").textContent="تعذر الدخول: "+error.message;btn.disabled=false;btn.textContent="دخول المتجر";return}
  await enterApp(data.user);
- if(currentUser)setLoginBusy(false,"");
+ btn.disabled=false;btn.textContent="دخول المتجر";
 }
 async function restoreLogin(){
- setLoginBusy(true,"جاري التحقق من تسجيل الدخول المحفوظ...");
+ const btn=$("loginBtn");btn.disabled=true;btn.textContent="جاري التحقق من الجلسة...";
  const {data,error}=await supabaseClient.auth.getSession();
- if(error){setLoginBusy(false,"تعذر استعادة الجلسة. سجل الدخول مرة أخرى.");return}
- if(data.session?.user){
-  await enterApp(data.session.user);
-  if(currentUser)setLoginBusy(false,"");
- }else{
-  setLoginBusy(false,"");
- }
+ if(error){$("loginMsg").textContent="تعذر استعادة تسجيل الدخول: "+error.message;}
+ else if(data.session?.user){await enterApp(data.session.user);}
+ btn.disabled=false;btn.textContent="دخول المتجر";
 }
 async function logout(){
  const {error}=await supabaseClient.auth.signOut();
  if(error){msg("تعذر تسجيل الخروج: "+error.message);return}
- currentUser=null;userRole="";userName="";cart=[];
- location.reload();
+ currentUser=null;userRole="";userName="";cart=[];location.reload();
 }
-function showTab(n){[1,2,3].forEach(i=>{$("page"+i).style.display=i===n?"block":"none";$("tab"+i).className=i===n?"active":""})}
+function showTab(n){[1,2,3,4].forEach(i=>{if($("page"+i))$("page"+i).style.display=i===n?"block":"none";if($("tab"+i))$("tab"+i).className=i===n?"active":""});if(n===4)loadUsers()}
 async function loadAll(){await loadCategories();await loadProducts();await loadSales();subscribeChanges()}
 async function loadCategories(){
  const {data,error}=await supabaseClient.from("categories").select("id,name").order("name");
  if(error){msg("خطأ تحميل الأقسام: "+error.message);return}
  categories=data||[];$("pcat").innerHTML=categories.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
- $("categoriesList").innerHTML=categories.map(c=>`<div class="prod"><b>${escapeHtml(c.name)}</b></div>`).join("")||"لا توجد أقسام";
+ $("categoriesList").innerHTML=categories.map(c=>`<div class="prod"><b>${escapeHtml(c.name)}</b><button class="blue" onclick="editCategory('${c.id}')">تعديل الاسم</button></div>`).join("")||"لا توجد أقسام";
 }
 async function loadProducts(){
- const {data,error}=await supabaseClient.from("products").select("id,name,category_id,barcode,price,cost,quantity").order("name");
- if(error){$("products").textContent="تعذر تحميل المنتجات: "+error.message;$("stock").textContent="تعذر تحميل المخزون";return}
+ const {data,error}=await supabaseClient.from("products").select("id,name,category_id,code,price,cost,quantity").order("name");
+ if(error){$("products").textContent="تعذر تحميل المنتجات: "+error.message;$("stock").textContent="تعذر تحميل المخزون: "+error.message;return}
  products=data||[];renderProducts();renderStock();
 }
 function catName(id){return categories.find(c=>c.id===id)?.name||"بدون قسم"}
 function renderProducts(){
  const q=($("search").value||"").trim().toLowerCase();
- const found=products.filter(p=>(p.name||"").toLowerCase().includes(q)||(p.barcode||"").toLowerCase().includes(q));
+ const found=products.filter(p=>(p.name||"").toLowerCase().includes(q)||(p.code||"").toLowerCase().includes(q));
  $("products").innerHTML=found.map(p=>`<div class="prod"><div><b>${escapeHtml(p.name)}</b><small>${escapeHtml(catName(p.category_id))} • ${money(p.price)} • المتاح: ${Number(p.quantity)||0}</small></div><button class="green" onclick="addToCart('${p.id}')">أضف +</button></div>`).join("")||"لا توجد منتجات مطابقة";
 }
 function renderStock(){
- $("stock").innerHTML=products.map(p=>`<div class="prod"><div><b>${escapeHtml(p.name)}</b><small>${escapeHtml(catName(p.category_id))} • الكمية: ${Number(p.quantity)||0} • بيع: ${money(p.price)} • شراء: ${money(p.cost)}</small></div>${["owner","مالك"].includes(userRole)?`<button onclick="deleteStock('${p.id}')">حذف</button>`:""}</div>`).join("")||"المخزون فاضي";
+ $("stock").innerHTML=products.map(p=>`<div class="prod"><div><b>${escapeHtml(p.name)}</b><small>${escapeHtml(catName(p.category_id))} • الكمية: ${Number(p.quantity)||0} • بيع: ${money(p.price)} • شراء: ${money(p.cost)}</small></div><div><button class="blue" onclick="editStock('${p.id}')">تعديل</button>${["owner","مالك"].includes(userRole)?`<button onclick="deleteStock('${p.id}')">حذف</button>`:""}</div></div>`).join("")||"المخزون فاضي";
+}
+async function editStock(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ const name=prompt("اسم المنتج:",p.name);if(name===null)return;
+ const quantity=prompt("الكمية:",p.quantity);if(quantity===null)return;
+ const price=prompt("سعر البيع:",p.price);if(price===null)return;
+ const cost=prompt("سعر الشراء:",p.cost??0);if(cost===null)return;
+ const code=prompt("الباركود أو الكود (اتركه فارغًا لو مش موجود):",p.code||"");if(code===null)return;
+ if(!name.trim()||!Number.isFinite(Number(quantity))||Number(quantity)<0||!Number.isFinite(Number(price))||Number(price)<0||!Number.isFinite(Number(cost))||Number(cost)<0){msg("البيانات غير صحيحة؛ راجع الاسم والكمية والأسعار");return}
+ const {error}=await supabaseClient.from("products").update({
+  name:name.trim(),quantity:Number(quantity),price:Number(price),cost:Number(cost),code:code.trim()||null
+ }).eq("id",id);
+ if(error){msg("تعذر تعديل المنتج: "+error.message);return}
+ msg("تم تعديل المنتج بنجاح");await loadProducts();
 }
 function addToCart(id){
  const p=products.find(x=>x.id===id);if(!p)return;
@@ -170,28 +189,65 @@ function renderCart(){
 function clearCart(){cart=[];renderCart()}
 async function checkout(){
  if(!cart.length){msg("الفاتورة فارغة");return}
- for(const line of cart){const p=products.find(x=>x.id===line.id);if(!p||Number(p.quantity)<line.qty){msg("الكمية غير كافية للمنتج: "+line.name);return}}
- const total=cart.reduce((s,x)=>s+x.price*x.qty,0);
- const saleItems=cart.map(x=>({product_id:x.id,name:x.name,price:x.price,quantity:x.qty,line_total:x.price*x.qty}));
- const {data:sale,error:saleError}=await supabaseClient.from("sales").insert({user_id:currentUser.id,username:userName,items:saleItems,total,sale_date:todayISO()}).select("id").single();
- if(saleError){msg("لم يتم تسجيل البيع: "+saleError.message);return}
- const changed=[];
- for(const line of cart){
-  const p=products.find(x=>x.id===line.id),newQty=Number(p.quantity)-line.qty;
-  const {error}=await supabaseClient.from("products").update({quantity:newQty}).eq("id",line.id);
-  if(error){
-   for(const old of changed)await supabaseClient.from("products").update({quantity:old.quantity}).eq("id",old.id);
-   await supabaseClient.from("sales").delete().eq("id",sale.id);
-   msg("تعذر تحديث المخزون وتم التراجع عن الفاتورة: "+error.message);await loadProducts();return;
-  }
-  changed.push({id:line.id,quantity:Number(p.quantity)});
- }
- msg("تم تسجيل البيع وتحديث المخزون بنجاح");clearCart();await loadProducts();await loadSales();
+ const p_items=cart.map(x=>({product_id:x.id,quantity:x.qty}));
+ const {data:saleId,error}=await supabaseClient.rpc("complete_sale",{p_items,p_username:userName});
+ if(error){msg("لم يتم تسجيل البيع: "+error.message);return}
+ msg("تم تسجيل البيع وتحديث المخزون بنجاح");
+ clearCart();
+ await loadProducts();
+ await loadSales();
 }
+
+async function createUser(){
+ if(!["owner","مالك"].includes(userRole)){msg("غير مسموح: هذه الصفحة للمالك فقط");return}
+ const name=$("newUserName").value.trim(),email=$("newUserEmail").value.trim(),password=$("newUserPassword").value,role=$("newUserRole").value;
+ if(!name||!email||password.length<6){msg("اكتب الاسم والبريد وكلمة مرور لا تقل عن 6 أحرف");return}
+ const btn=document.querySelector('#page4 button.green');btn.disabled=true;btn.textContent="جاري إنشاء الحساب...";
+ const {data,error}=await supabaseClient.functions.invoke("goker-admin-users",{body:{action:"create",name,email,password,role}});
+ btn.disabled=false;btn.textContent="إضافة المستخدم";
+ if(error){msg("تعذر إنشاء المستخدم: "+(error.message||"تحقق من إعداد وظيفة الإدارة"));return}
+ if(data?.error){msg("تعذر إنشاء المستخدم: "+data.error);return}
+ ["newUserName","newUserEmail","newUserPassword"].forEach(id=>$(id).value="");
+ msg("تم إنشاء حساب المستخدم بنجاح");await loadUsers();
+}
+
+async function loadUsers(){
+ if(!["owner","مالك"].includes(userRole))return;
+ $("usersList").textContent="جاري تحميل المستخدمين...";
+ const {data,error}=await supabaseClient.functions.invoke("goker-admin-users",{body:{action:"list"}});
+ if(error||data?.error){$("usersList").textContent="تعذر تحميل المستخدمين: "+(data?.error||error?.message||"خطأ غير معروف");return}
+ const users=data?.users||[];
+ $("usersList").innerHTML=users.map(u=>`
+  <div class="prod">
+   <div>
+    <b>${escapeHtml(u.name||u.email||"مستخدم")}</b>
+    <small>${escapeHtml(u.email||"")} • ${u.role==="owner"?"مالك":"موظف"} • ${u.confirmed?"مفعّل":"بانتظار التأكيد"}</small>
+   </div>
+   <button type="button" class="blue" onclick="editUserName('${escapeHtml(u.id)}')">تعديل الاسم</button>
+  </div>
+ `).join("")||"لا يوجد مستخدمون";
+}
+
+async function editUserName(userId){
+ const entered=prompt("اكتب الاسم الجديد:");
+ if(entered===null)return;
+ const name=entered.trim();
+ if(!name){msg("اكتب الاسم الجديد");return}
+ const {data,error}=await supabaseClient.functions.invoke("goker-admin-users",{
+  body:{action:"update_name",userId,name}
+ });
+ if(error||data?.error){
+  msg("تعذر تعديل الاسم: "+(data?.error||error?.message||"خطأ غير معروف"));
+  return;
+ }
+ msg("تم تعديل الاسم بنجاح");
+ await loadUsers();
+}
+
 async function addStock(){
- const name=$("pname").value.trim(),quantity=Number($("pqty").value),price=Number($("pprice").value),cost=Number($("pcost").value),category_id=$("pcat").value||null,barcode=$("pbarcode").value.trim()||null;
+ const name=$("pname").value.trim(),quantity=Number($("pqty").value),price=Number($("pprice").value),cost=Number($("pcost").value),category_id=$("pcat").value||null,code=$("pbarcode").value.trim()||null;
  if(!name||!Number.isFinite(quantity)||quantity<0||!Number.isFinite(price)||price<0){msg("أدخل اسم المنتج والكمية والسعر بشكل صحيح");return}
- const {error}=await supabaseClient.from("products").insert({name,quantity,price,cost:cost||0,category_id,barcode});
+ const {error}=await supabaseClient.from("products").insert({name,quantity,price,cost:cost||0,category_id,code});
  if(error){msg("تعذرت إضافة المنتج: "+error.message);return}
  ["pname","pqty","pprice","pcost","pbarcode"].forEach(id=>$(id).value="");msg("تمت إضافة المنتج للمخزون");await loadProducts();
 }
@@ -200,6 +256,14 @@ async function addCategory(){
  const {error}=await supabaseClient.from("categories").insert({name});
  if(error){msg("تعذرت إضافة القسم: "+error.message);return}
  $("newCategory").value="";await loadCategories();msg("تمت إضافة القسم");
+}
+async function editCategory(id){
+ const c=categories.find(x=>x.id===id);if(!c)return;
+ const name=prompt("اسم القسم الجديد:",c.name);if(name===null)return;
+ if(!name.trim()){msg("اكتب اسم القسم");return}
+ const {error}=await supabaseClient.from("categories").update({name:name.trim()}).eq("id",id);
+ if(error){msg("تعذر تعديل القسم: "+error.message);return}
+ await loadCategories();msg("تم تعديل القسم بنجاح");
 }
 async function deleteStock(id){
  if(!confirm("هل تريد حذف المنتج؟"))return;
@@ -219,6 +283,7 @@ function subscribeChanges(){
  supabaseClient.channel("joker-live").on("postgres_changes",{event:"*",schema:"public",table:"products"},()=>loadProducts()).on("postgres_changes",{event:"*",schema:"public",table:"categories"},()=>loadCategories()).on("postgres_changes",{event:"*",schema:"public",table:"sales"},()=>loadSales()).subscribe();
 }
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("todayDate").textContent=new Date().toLocaleDateString("ar-EG");
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
 renderCart();
 restoreLogin();
