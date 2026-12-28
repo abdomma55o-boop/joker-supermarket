@@ -159,7 +159,7 @@ async function createUser(){
  const name=$("newUserName").value.trim(),email=$("newUserEmail").value.trim(),password=$("newUserPassword").value,role=$("newUserRole").value;
  if(!name||!email||password.length<6){msg("اكتب الاسم والبريد وكلمة مرور لا تقل عن 6 أحرف");return}
  const btn=document.querySelector('#page4 button.green');btn.disabled=true;btn.textContent="جاري إنشاء الحساب...";
- const {data,error}=await supabaseClient.functions.invoke("Joker-admin-users",{body:{action:"create",name,email,password,role}});
+ const {data,error}=await supabaseClient.functions.invoke("goker-admin-users",{body:{action:"create",name,email,password,role}});
  btn.disabled=false;btn.textContent="إضافة المستخدم";
  if(error){msg("تعذر إنشاء المستخدم: "+(error.message||"تحقق من إعداد وظيفة الإدارة"));return}
  if(data?.error){msg("تعذر إنشاء المستخدم: "+data.error);return}
@@ -169,7 +169,7 @@ async function createUser(){
 async function loadUsers(){
  if(!["owner","مالك"].includes(userRole))return;
  $("usersList").textContent="جاري تحميل المستخدمين...";
- const {data,error}=await supabaseClient.functions.invoke("Joker-admin-users",{body:{action:"list"}});
+ const {data,error}=await supabaseClient.functions.invoke("goker-admin-users",{body:{action:"list"}});
  if(error||data?.error){$("usersList").textContent="تعذر تحميل المستخدمين: "+(data?.error||error?.message||"خطأ غير معروف");return}
  const users=data?.users||[];
  $("usersList").innerHTML=users.map(u=>`<div class="prod"><div><b>${escapeHtml(u.name||u.email||"مستخدم")}</b><small>${escapeHtml(u.email||"")} • ${u.role==="owner"?"مالك":"موظف"} • ${u.confirmed?"مفعّل":"بانتظار التأكيد"}</small></div></div>`).join("")||"لا يوجد مستخدمون";
