@@ -65,7 +65,9 @@ input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedf
 <div class="card"><h2>📦 المخزون المشترك</h2><div id="stock">جاري تحميل المخزون...</div></div>
 <div class="card" id="categoryCard"><h2>إدارة الأقسام</h2><input id="newCategory" placeholder="اسم القسم الجديد"><button onclick="addCategory()">إضافة قسم</button><div id="categoriesList"></div></div>
 </div>
-<div id="page3" style="display:none"><div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div><div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div></div>
+<div id="page3" style="display:none">
+<div class="card"><h2>🗂️ أرشيف المبيعات</h2><p class="muted">اختر الشهر لعرض جميع الفواتير النقدية والآجلة المحفوظة في قاعدة البيانات، دون حذف أو تصفير أي بيانات.</p><div class="row"><input id="archiveMonth" type="month"><button class="blue" onclick="loadSalesArchive()">عرض الأرشيف</button></div><div id="archiveSummary"></div><div id="archiveList">اختر الشهر ثم اضغط عرض الأرشيف.</div></div>
+<div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div><div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div></div>
 <div id="page6" style="display:none">
 <div class="card"><h2>👤 إضافة عميل</h2><input id="custName" placeholder="اسم العميل"><input id="custPhone" placeholder="رقم الهاتف (اختياري)"><input id="custNote" placeholder="ملاحظات (اختياري)"><button class="green" onclick="addCustomer()" style="width:100%">حفظ العميل</button></div>
 <div class="card"><h2>📒 العملاء والأرصدة</h2><input id="customerSearch" placeholder="بحث باسم العميل أو الهاتف" oninput="renderCustomers()"><div id="customersList">جاري تحميل العملاء...</div></div>
@@ -95,6 +97,7 @@ const SUPABASE_KEY="sb_publishable_MUOoflqXjelHdCLpuGEOXw_Wb0sZ3Jf";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentUser=null,userRole="",userName="",products=[],categories=[],cart=[];
 const $=id=>document.getElementById(id);
+const archiveNow=new Date();if($("archiveMonth"))$("archiveMonth").value=`${archiveNow.getFullYear()}-${String(archiveNow.getMonth()+1).padStart(2,"0")}`;
 const money=n=>(Number(n)||0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" جنيه";
 function msg(t){$("globalMsg").textContent=t;$("globalMsg").style.display="block";setTimeout(()=>$("globalMsg").style.display="none",4500)}
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -126,7 +129,7 @@ async function restoreLogin(){
 async function logout(){const {error}=await supabaseClient.auth.signOut();if(error){msg("تعذر تسجيل الخروج: "+error.message);return}location.reload()}
 function showTab(n){
  [1,2,3,4,5,6,7,8].forEach(i=>{if($("page"+i))$("page"+i).style.display=i===n?"block":"none";if($("tab"+i))$("tab"+i).className=i===n?"active":""});
- if(n===4)loadUsers();if(n===5){loadDashboard();loadProfitReport()}if(n===6)loadCustomers();if(n===7){loadMovements();loadStockCountForm()}if(n===8){loadAudit();loadProfitReport()}
+ if(n===3){loadSales();loadSalesArchive()}if(n===4)loadUsers();if(n===5){loadDashboard();loadProfitReport()}if(n===6)loadCustomers();if(n===7){loadMovements();loadStockCountForm()}if(n===8){loadAudit();loadProfitReport()}
 }
 async function loadAll(){await loadCategories();await loadProducts();await loadSales();await loadDashboard();subscribeChanges()}
 async function loadCategories(){
@@ -243,6 +246,35 @@ async function loadSales(){
  $("todaySales").textContent=money(sum);$("todayCount").textContent=rows.length;
  $("topProduct").innerHTML=Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([u,v])=>`<div>${escapeHtml(u)}: <b>${money(v)}</b></div>`).join("")||"لا توجد مبيعات اليوم";
 }
+async function loadSalesArchive(){
+ const monthValue=$("archiveMonth")?.value;
+ if(!monthValue){$("archiveList").textContent="اختر الشهر أولاً.";return}
+ const [year,month]=monthValue.split("-").map(Number);
+ if(!year||!month||month<1||month>12){$("archiveList").textContent="الشهر المحدد غير صحيح.";return}
+ const start=new Date(year,month-1,1).toISOString(),end=new Date(year,month,1).toISOString();
+ $("archiveList").textContent="جاري تحميل فواتير الشهر...";$("archiveSummary").innerHTML="";
+ const [cashRes,creditRes,customersRes]=await Promise.all([
+  supabaseClient.from("sales").select("id,username,items,total,created_at").gte("created_at",start).lt("created_at",end).order("created_at",{ascending:false}),
+  supabaseClient.from("joker_credit_sales").select("id,username,customer_id,items,total,paid,balance,created_at").gte("created_at",start).lt("created_at",end).order("created_at",{ascending:false}),
+  supabaseClient.from("joker_customers").select("id,name")
+ ]);
+ if(cashRes.error){$("archiveList").textContent="تعذر تحميل الفواتير النقدية: "+cashRes.error.message;return}
+ if(creditRes.error){$("archiveList").textContent="تعذر تحميل الفواتير الآجلة: "+creditRes.error.message;return}
+ const customerNames=new Map((customersRes.data||[]).map(c=>[c.id,c.name]));
+ const cash=(cashRes.data||[]).map(x=>({...x,kind:"نقدي",paid:Number(x.total)||0,balance:0,customerName:""}));
+ const credit=(creditRes.data||[]).map(x=>({...x,kind:"آجل",customerName:customerNames.get(x.customer_id)||"عميل"}));
+ const rows=[...cash,...credit].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ const cashTotal=cash.reduce((a,x)=>a+(Number(x.total)||0),0),creditTotal=credit.reduce((a,x)=>a+(Number(x.total)||0),0);
+ const paidCredit=credit.reduce((a,x)=>a+(Number(x.paid)||0),0),balanceTotal=credit.reduce((a,x)=>a+(Number(x.balance)||0),0);
+ const total=cashTotal+creditTotal;
+ $("archiveSummary").innerHTML=`<div class="stat"><div>إجمالي الفواتير<br><b>${money(total)}</b></div><div>عدد الفواتير<br><b>${rows.length}</b></div></div><div class="stat"><div>مبيعات نقدية<br><b>${money(cashTotal)}</b></div><div>مبيعات آجلة<br><b>${money(creditTotal)}</b></div></div><div class="stat"><div>المحصّل من الآجل<br><b>${money(paidCredit)}</b></div><div>متبقي الآجل<br><b>${money(balanceTotal)}</b></div></div>`;
+ $("archiveList").innerHTML=rows.map((x,i)=>{
+  const itemText=Array.isArray(x.items)?x.items.map(it=>`${escapeHtml(it.name||"منتج")} × ${Number(it.quantity)||1}`).join("، "):"";
+  const extra=x.kind==="آجل"?`<br>العميل: ${escapeHtml(x.customerName)} • مدفوع: ${money(x.paid)} • متبقي: ${money(x.balance)}`:"";
+  return `<div class="prod"><div><b>${i+1}. ${money(x.total)} • ${x.kind}</b><small>${escapeHtml(x.username||"مستخدم")} • ${new Date(x.created_at).toLocaleString("ar-EG")}${extra}<br>${itemText}</small></div></div>`;
+ }).join("")||"لا توجد فواتير في هذا الشهر.";
+}
+
 async function loadDashboard(){
  $("dashTopProducts").textContent="جاري تحميل التقارير...";
  $("dashLowProducts").textContent="جاري تحميل التنبيهات...";
