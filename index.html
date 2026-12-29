@@ -40,7 +40,7 @@ input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedf
 <button id="tab5" onclick="showTab(5)">🏆 الرئيسية</button>
 <button id="tab1" class="active" onclick="showTab(1)">🛒 البيع</button>
 <button id="tab2" onclick="showTab(2)">📦 المخزون</button>
-<button id="tab3" onclick="showTab(3)">📊 المبيعات</button><button id="tab9" onclick="showTab(9)">🗂️ الأرشيف</button>
+<button id="tab3" onclick="showTab(3)">📊 المبيعات</button>
 <button id="tab6" onclick="showTab(6)">👤 العملاء</button><button id="tab7" onclick="showTab(7)">📋 حركة المخزون</button><button id="tab8" style="display:none" onclick="showTab(8)">🧾 سجل الموظفين</button><button id="tab4" style="display:none" onclick="showTab(4)">👥 المستخدمون</button>
 </div>
 <div id="page5" style="display:none">
@@ -49,8 +49,6 @@ input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedf
  <div class="card"><h2>🥇 أكثر 5 منتجات مبيعًا هذا الشهر</h2><div id="dashTopProducts">جاري التحميل...</div></div>
  <div class="card"><h2>⚠️ تنبيهات المخزون (5 قطع أو أقل)</h2><div id="dashLowProducts">جاري التحميل...</div></div>
  <div class="card"><button class="blue" onclick="loadDashboard()" style="width:100%">🔄 تحديث لوحة التحكم</button></div>
- <div class="card" id="profitCard" style="display:none"><h2>📈 الأرباح المسجلة لهذا الشهر</h2><p class="muted">يُحسب الربح بدقة للمنتجات التي تحتوي فاتورتها على تكلفة وقت البيع. السجلات القديمة التي لا تحتوي على تكلفة لا تدخل في الربح المحسوب، والتقرير لا يخصم المصروفات.</p><div id="profitReport"></div><button class="blue" onclick="loadProfitReport()">تحديث الأرباح</button></div>
- <div class="card" id="backupCard" style="display:none"><h2>🛡️ النسخ الاحتياطي</h2><p class="muted">ينزّل نسخة JSON من بيانات المتجر على جهازك للاحتفاظ بها. لا يحذف أو يغيّر أي بيانات.</p><button class="green" onclick="downloadBackup()" style="width:100%">⬇️ تنزيل نسخة احتياطية الآن</button><div id="backupStatus" class="muted"></div></div>
 </div>
 <div id="page1">
 <div class="card"><div class="stat"><div>مبيعات اليوم<br><b id="todaySales">0 جنيه</b></div><div>عدد الفواتير<br><b id="todayCount">0</b></div></div></div>
@@ -67,7 +65,9 @@ input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedf
 <div class="card"><h2>📦 المخزون المشترك</h2><div id="stock">جاري تحميل المخزون...</div></div>
 <div class="card" id="categoryCard"><h2>إدارة الأقسام</h2><input id="newCategory" placeholder="اسم القسم الجديد"><button onclick="addCategory()">إضافة قسم</button><div id="categoriesList"></div></div>
 </div>
-<div id="page3" style="display:none"><div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div><div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div></div>
+<div id="page3" style="display:none">
+<div class="card"><h2>🗂️ أرشيف المبيعات الشهري</h2><p class="muted">اختر الشهر لعرض الفواتير النقدية والآجلة المحفوظة. الأرشيف لا يحذف أو يصفر أي بيانات.</p><input id="archiveMonth" type="month"><button class="blue" onclick="loadSalesArchive()" style="width:100%">عرض أرشيف الشهر</button><div id="archiveSummary"></div><div id="archiveList"></div></div>
+<div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div><div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div></div>
 <div id="page6" style="display:none">
 <div class="card"><h2>👤 إضافة عميل</h2><input id="custName" placeholder="اسم العميل"><input id="custPhone" placeholder="رقم الهاتف (اختياري)"><input id="custNote" placeholder="ملاحظات (اختياري)"><button class="green" onclick="addCustomer()" style="width:100%">حفظ العميل</button></div>
 <div class="card"><h2>📒 العملاء والأرصدة</h2><input id="customerSearch" placeholder="بحث باسم العميل أو الهاتف" oninput="renderCustomers()"><div id="customersList">جاري تحميل العملاء...</div></div>
@@ -81,16 +81,13 @@ input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedf
 </div>
 <div id="page8" style="display:none">
 <div class="card"><h2>🧾 سجل عمليات الموظفين</h2><div id="auditList">جاري التحميل...</div><button class="blue" onclick="loadAudit()">تحديث السجل</button></div>
-
+<div class="card"><h2>📈 الأرباح المسجلة</h2><p class="muted">يتم حساب الربح للعمليات الجديدة التي تحتوي على تكلفة المنتج وقت البيع. المبيعات القديمة التي لا تحتوي على تكلفة لن تدخل في الربح الدقيق.</p><div id="profitReport"></div><button class="blue" onclick="loadProfitReport()">تحديث الأرباح</button></div>
 </div>
 <div id="page4" style="display:none">
 <div class="card"><h2>👥 إضافة مستخدم جديد</h2><p class="muted">أدخل بيانات الحساب وحدد صلاحية المستخدم.</p>
 <input id="newUserName" placeholder="اسم المستخدم"><input id="newUserEmail" type="email" placeholder="البريد الإلكتروني"><input id="newUserPassword" type="password" minlength="6" placeholder="كلمة المرور (6 أحرف على الأقل)">
 <select id="newUserRole"><option value="employee">موظف</option><option value="owner">مالك</option></select><button class="green" onclick="createUser()" style="width:100%">إضافة المستخدم</button></div>
 <div class="card"><h2>📋 المستخدمون المسجلون</h2><div id="usersList">اضغط تحديث القائمة</div><button class="blue" onclick="loadUsers()">تحديث القائمة</button></div></div>
-</div>
-<div id="page9" style="display:none">
- <div class="card"><h2>🗂️ أرشيف المبيعات الشهري</h2><p class="muted">اختر الشهر لعرض المبيعات النقدية والآجلة المحفوظة. الأرشيف للعرض فقط ولا يصفر أو يحذف أي فاتورة.</p><input id="archiveMonth" type="month"><button class="blue" onclick="loadSalesArchive()" style="width:100%">عرض الأرشيف</button><div id="archiveSummary"></div><div id="archiveList">اختر الشهر ثم اضغط عرض الأرشيف.</div></div>
 </div>
 <div id="globalMsg" class="notice" style="display:none"></div>
 <script>
@@ -109,8 +106,8 @@ async function enterApp(user){
  userName=user.user_metadata?.display_name||(["owner","مالك"].includes(userRole)?"يحيى عبد العظيم":(user.email||"مستخدم"));
  $("login").style.display="none";$("app").style.display="block";$("welcome").textContent="أهلاً بيك يا "+userName+" 👋";
  $("todayDate").textContent=new Date().toLocaleDateString("ar-EG");$("billUser").textContent="المستخدم: "+userName;
- const owner=["owner","مالك"].includes(userRole);$("backupCard").style.display=owner?"block":"none";$("profitCard").style.display=owner?"block":"none";$("categoryCard").style.display=owner?"block":"none";$("tab4").style.display=owner?"block":"none";$("tab8").style.display=owner?"block":"none";
- await loadAll();await loadCustomers();const d=new Date();$("archiveMonth").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;showTab(5);return true;
+ const owner=["owner","مالك"].includes(userRole);$("categoryCard").style.display=owner?"block":"none";$("tab4").style.display=owner?"block":"none";$("tab8").style.display=owner?"block":"none";
+ await loadAll();await loadCustomers();showTab(5);return true;
 }
 async function login(){
  const btn=$("loginBtn"),email=$("email").value.trim(),password=$("password").value;
@@ -129,8 +126,8 @@ async function restoreLogin(){
 }
 async function logout(){const {error}=await supabaseClient.auth.signOut();if(error){msg("تعذر تسجيل الخروج: "+error.message);return}location.reload()}
 function showTab(n){
- [1,2,3,4,5,6,7,8,9].forEach(i=>{if($("page"+i))$("page"+i).style.display=i===n?"block":"none";if($("tab"+i))$("tab"+i).className=i===n?"active":""});
- if(n===4)loadUsers();if(n===5){loadDashboard();loadProfitReport()}if(n===6)loadCustomers();if(n===7){loadMovements();loadStockCountForm()}if(n===8){loadAudit();loadProfitReport()}if(n===9)loadSalesArchive()
+ [1,2,3,4,5,6,7,8].forEach(i=>{if($("page"+i))$("page"+i).style.display=i===n?"block":"none";if($("tab"+i))$("tab"+i).className=i===n?"active":""});
+ if(n===4)loadUsers();if(n===5){loadDashboard();loadProfitReport()}if(n===6)loadCustomers();if(n===7){loadMovements();loadStockCountForm()}if(n===8){loadAudit();loadProfitReport()}
 }
 async function loadAll(){await loadCategories();await loadProducts();await loadSales();await loadDashboard();subscribeChanges()}
 async function loadCategories(){
@@ -247,6 +244,19 @@ async function loadSales(){
  $("todaySales").textContent=money(sum);$("todayCount").textContent=rows.length;
  $("topProduct").innerHTML=Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([u,v])=>`<div>${escapeHtml(u)}: <b>${money(v)}</b></div>`).join("")||"لا توجد مبيعات اليوم";
 }
+async function loadSalesArchive(){
+ const v=$("archiveMonth").value;if(!v){msg("اختر الشهر أولاً");return}
+ const [yy,mm]=v.split("-").map(Number),start=new Date(yy,mm-1,1),end=new Date(yy,mm,1);
+ const [cash,credit]=await Promise.all([
+  supabaseClient.from("sales").select("id,username,items,total,created_at").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).order("created_at",{ascending:false}),
+  supabaseClient.from("joker_credit_sales").select("id,username,items,total,created_at").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).order("created_at",{ascending:false})
+ ]);
+ if(cash.error||credit.error){$("archiveSummary").textContent="تعذر تحميل الأرشيف: "+(cash.error?.message||credit.error?.message);return}
+ const rows=[...(cash.data||[]).map(x=>({...x,kind:"نقدي"})),...(credit.data||[]).map(x=>({...x,kind:"آجل"}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ const total=rows.reduce((n,x)=>n+(Number(x.total)||0),0);
+ $("archiveSummary").innerHTML=`<div class="stat"><div>إجمالي الشهر<br><b>${money(total)}</b></div><div>عدد الفواتير<br><b>${rows.length}</b></div></div>`;
+ $("archiveList").innerHTML=rows.map(x=>{const items=Array.isArray(x.items)?x.items.map(i=>`${escapeHtml(i.name||"منتج")} × ${Number(i.quantity)||1}`).join("، "):"";return `<div class="prod"><div><b>${money(x.total)} • ${x.kind}</b><small>${escapeHtml(x.username||"مستخدم")} • ${new Date(x.created_at).toLocaleString("ar-EG")}<br>${items}</small></div></div>`}).join("")||"لا توجد فواتير في هذا الشهر";
+}
 async function loadDashboard(){
  $("dashTopProducts").textContent="جاري تحميل التقارير...";
  $("dashLowProducts").textContent="جاري تحميل التنبيهات...";
@@ -334,31 +344,6 @@ async function loadAudit(){
  if(error){$('auditList').textContent='تعذر تحميل السجل: '+error.message;return}
  $('auditList').innerHTML=(data||[]).map(x=>`<div class="prod"><div><b>${escapeHtml(x.actor_name||'مستخدم')} • ${escapeHtml(x.action)}</b><small>${escapeHtml(x.table_name)} • ${new Date(x.created_at).toLocaleString('ar-EG')}<br>${escapeHtml(JSON.stringify(x.details||{}))}</small></div></div>`).join('')||'لا توجد عمليات مسجلة بعد';
 }
-async function loadSalesArchive(){
- const val=$('archiveMonth').value;if(!/^\d{4}-\d{2}$/.test(val)){$('archiveList').textContent='اختر الشهر أولاً';return}
- const [yy,mm]=val.split('-').map(Number),start=new Date(yy,mm-1,1),end=new Date(yy,mm,1);
- $('archiveList').textContent='جاري تحميل فواتير الشهر...';$('archiveSummary').innerHTML='';
- const [cash,credit]=await Promise.all([
-  supabaseClient.from('sales').select('id,username,items,total,created_at').gte('created_at',start.toISOString()).lt('created_at',end.toISOString()).order('created_at',{ascending:false}),
-  supabaseClient.from('joker_credit_sales').select('id,username,items,total,created_at,customer_id').gte('created_at',start.toISOString()).lt('created_at',end.toISOString()).order('created_at',{ascending:false})
- ]);
- if(cash.error||credit.error){$('archiveList').textContent='تعذر تحميل الأرشيف: '+(cash.error?.message||credit.error?.message);return}
- const rows=[...(cash.data||[]).map(x=>({...x,kind:'نقدي'})),...(credit.data||[]).map(x=>({...x,kind:'آجل'}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
- const total=rows.reduce((a,x)=>a+(Number(x.total)||0),0),cashTotal=(cash.data||[]).reduce((a,x)=>a+(Number(x.total)||0),0),creditTotal=(credit.data||[]).reduce((a,x)=>a+(Number(x.total)||0),0);
- $('archiveSummary').innerHTML=`<div class="stat"><div>إجمالي الشهر<br><b>${money(total)}</b></div><div>عدد الفواتير<br><b>${rows.length}</b></div></div><div class="stat" style="margin-top:8px"><div>نقدي<br><b>${money(cashTotal)}</b></div><div>آجل<br><b>${money(creditTotal)}</b></div></div>`;
- $('archiveList').innerHTML=rows.map(x=>{const items=Array.isArray(x.items)?x.items.map(i=>`${escapeHtml(i.name||'منتج')} × ${Number(i.quantity)||1}`).join('، '):'';return `<div class="prod"><div><b>${money(x.total)} • ${x.kind}</b><small>${escapeHtml(x.username||'مستخدم')} • ${new Date(x.created_at).toLocaleString('ar-EG')}<br>${items}</small></div></div>`}).join('')||'لا توجد فواتير محفوظة في هذا الشهر.';
-}
-async function downloadBackup(){
- const btn=document.querySelector('#backupCard button');btn.disabled=true;$('backupStatus').textContent='جاري تجهيز النسخة الاحتياطية...';
- const tables=['categories','products','profiles','user_roles','sales','joker_customers','joker_customer_ledger','joker_credit_sales','joker_inventory_movements','joker_stock_counts','joker_audit_logs'];
- try{
-  const backup={app:'سوبر ماركت الجوكر',created_at:new Date().toISOString(),note:'نسخة احتياطية للتنزيل فقط؛ لا تستوردها فوق البيانات الحالية دون مراجعة.',tables:{}};
-  for(const table of tables){let all=[],from=0;while(true){const {data,error}=await supabaseClient.from(table).select('*').range(from,from+999);if(error)throw new Error('جدول '+table+': '+error.message);const part=data||[];all=all.concat(part);if(part.length<1000)break;from+=1000;}backup.tables[table]=all;}
-  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a'),stamp=new Date().toISOString().slice(0,10);a.href=url;a.download=`joker-supermarket-backup-${stamp}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$('backupStatus').textContent='تم تجهيز النسخة الاحتياطية وتنزيلها على جهازك.';
- }catch(e){$('backupStatus').textContent='تعذر إنشاء النسخة: '+e.message;}
- finally{btn.disabled=false;}
-}
-
 async function loadProfitReport(){
  const start=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString();
  const {data,error}=await supabaseClient.from('sales').select('items,total,created_at').gte('created_at',start).order('created_at',{ascending:false});
@@ -397,7 +382,7 @@ async function importSupermarketCatalog(){
  }catch(e){msg("حصلت مشكلة أثناء الإضافة: "+(e.message||e));await loadCategories();await loadProducts()}
  finally{btn.disabled=false;btn.textContent="إضافة المنتجات والأقسام الأساسية"}
 }
-$("todayDate").textContent=new Date().toLocaleDateString("ar-EG");$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});renderCart();restoreLogin();
+$("todayDate").textContent=new Date().toLocaleDateString("ar-EG");if($("archiveMonth"))$("archiveMonth").value=new Date().toISOString().slice(0,7);$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});renderCart();restoreLogin();
 </script>
 </body>
 </html>
