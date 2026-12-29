@@ -69,9 +69,9 @@ input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedf
 <div id="page6" style="display:none">
 <div class="card"><h2>👤 إضافة عميل</h2><input id="custName" placeholder="اسم العميل"><input id="custPhone" placeholder="رقم الهاتف (اختياري)"><input id="custNote" placeholder="ملاحظات (اختياري)"><button class="green" onclick="addCustomer()" style="width:100%">حفظ العميل</button></div>
 <div class="card"><h2>📒 العملاء والأرصدة</h2><input id="customerSearch" placeholder="بحث باسم العميل أو الهاتف" oninput="renderCustomers()"><div id="customersList">جاري تحميل العملاء...</div></div>
-<div class="card"><h2>💳 بيع آجل للعميل</h2><select id="creditCustomer"></select><p class="muted">أضف المنتجات من تبويب البيع أولاً، ثم ارجع هنا لإتمام البيع الآجل من السلة الحالية.</p><label for="creditPaid">المدفوع الآن (جنيه)</label><input id="creditPaid" type="number" inputmode="decimal" min="0" step="0.01" autocomplete="off" placeholder="اكتب المبلغ بالأرقام فقط" oninput="updateCreditPreview()"><div id="creditPreview" class="muted">إجمالي الفاتورة: 0 جنيه • المتبقي: 0 جنيه</div><button class="green" onclick="checkoutCredit()" style="width:100%">تسجيل البيع الآجل</button></div>
-<div class="card"><h2>➕ إضافة مديونية على العميل</h2><select id="debtCustomer"></select><label for="debtAmount">العميل عليه (جنيه)</label><input id="debtAmount" type="number" inputmode="decimal" min="0.01" step="0.01" autocomplete="off" placeholder="اكتب المبلغ بالأرقام فقط"><input id="debtNote" placeholder="سبب المديونية (اختياري)"><button class="green" onclick="addCustomerDebt()" style="width:100%">تسجيل المديونية</button></div>
-<div class="card"><h2>💰 تسجيل سداد عميل</h2><select id="payCustomer"></select><label for="payAmount">مبلغ السداد (جنيه)</label><input id="payAmount" type="number" inputmode="decimal" min="0.01" step="0.01" autocomplete="off" placeholder="اكتب المبلغ بالأرقام فقط"><input id="payNote" placeholder="ملاحظة (اختياري)"><button onclick="recordPayment()" style="width:100%">تسجيل السداد</button></div>
+
+<div class="card"><h2>➕ إضافة مديونية على العميل</h2><select id="debtCustomer"></select><input id="debtAmount" type="number" min="0.01" step="0.01" placeholder="مبلغ المديونية (جنيه)"><input id="debtNote" placeholder="سبب المديونية أو ملاحظة (اختياري)"><button class="green" onclick="addCustomerDebt()" style="width:100%">تسجيل المديونية</button></div>
+<div class="card"><h2>💰 تسجيل سداد عميل</h2><select id="payCustomer"></select><input id="payAmount" type="number" min="0.01" step="0.01" placeholder="مبلغ السداد"><input id="payNote" placeholder="ملاحظة (اختياري)"><button onclick="recordPayment()" style="width:100%">تسجيل السداد</button></div>
 <div class="card"><h2>📜 كشف حساب العميل</h2><select id="statementCustomer"></select><button class="blue" onclick="loadCustomerStatement()">عرض كشف الحساب</button><div id="customerStatement"></div></div>
 </div>
 <div id="page7" style="display:none">
@@ -172,7 +172,6 @@ function renderCart(){
  const total=cart.reduce((s,x)=>s+x.price*x.qty,0);
  $("cart").innerHTML=cart.map(x=>`<div class="prod"><div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} × ${x.qty} = ${money(x.price*x.qty)}</small></div><div><button onclick="changeQty('${x.id}',-1)">−</button><button onclick="changeQty('${x.id}',1)">+</button></div></div>`).join("")||"الفاتورة فارغة";
  $("total").textContent="الحساب: "+money(total);
- updateCreditPreview();
 }
 function clearCart(){cart=[];renderCart()}
 async function checkout(){
@@ -282,7 +281,7 @@ async function loadCustomers(){
  const {data,error}=await supabaseClient.from('joker_customers').select('id,name,phone,notes,created_at').order('name');
  if(error){$('customersList').textContent='تعذر تحميل العملاء: '+error.message;return}
  customers=data||[];renderCustomers();const opts=customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}${c.phone?' - '+escapeHtml(c.phone):''}</option>`).join('');
- ['creditCustomer','debtCustomer','payCustomer','statementCustomer'].forEach(id=>$(id).innerHTML=opts||'<option value="">لا يوجد عملاء</option>');
+ ['debtCustomer','payCustomer','statementCustomer'].forEach(id=>$(id).innerHTML=opts||'<option value="">لا يوجد عملاء</option>');
 }
 function renderCustomers(){
  const q=($('customerSearch').value||'').toLowerCase();const shown=customers.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.phone||'').includes(q));
@@ -291,29 +290,13 @@ function renderCustomers(){
 }
 async function loadCustomerBalance(id){const {data,error}=await supabaseClient.from('joker_customer_ledger').select('amount,entry_type').eq('customer_id',id);if(error)return;let b=0;(data||[]).forEach(x=>b+=x.entry_type==='credit'?Number(x.amount):-Number(x.amount));const el=$('bal-'+id);if(el)el.textContent='الرصيد المستحق: '+money(Math.max(0,b));}
 function selectStatement(id){$('statementCustomer').value=id;loadCustomerStatement()}
-function updateCreditPreview(){
- const total=cart.reduce((s,x)=>s+x.price*x.qty,0);
- const raw=$('creditPaid').value;const paid=raw===""?0:Number(raw);
- const valid=Number.isFinite(paid)&&paid>=0&&paid<=total;
- const remaining=valid?total-paid:total;
- const el=$('creditPreview');if(el)el.textContent='إجمالي الفاتورة: '+money(total)+' • المدفوع الآن: '+money(valid?paid:0)+' • المتبقي: '+money(remaining)+(valid?'':' • راجع مبلغ المدفوع');
-}
-async function checkoutCredit(){
- if(!cart.length){msg('السلة فارغة؛ أضف المنتجات من تبويب البيع');return}
- const customer_id=$('creditCustomer').value,paid=Number($('creditPaid').value||0),total=cart.reduce((s,x)=>s+x.price*x.qty,0);
- if(!customer_id){msg('اختر العميل');return}if(!Number.isFinite(paid)||paid<0||paid>total){msg('قيمة المدفوع غير صحيحة');return}
- if(!confirm('تأكيد البيع الآجل بإجمالي '+money(total)+' والمدفوع '+money(paid)+'؟'))return;
- const p_items=cart.map(x=>({product_id:x.id,quantity:x.qty}));const {data,error}=await supabaseClient.rpc('joker_complete_credit_sale',{p_items,p_username:userName,p_customer_id:customer_id,p_paid:paid});
- if(error){msg('تعذر تسجيل البيع الآجل: '+error.message);return}
- msg('تم تسجيل البيع الآجل بنجاح');clearCart();$('creditPaid').value='';await loadProducts();await loadCustomers();await loadMovements();await loadDashboard();
-}
 async function addCustomerDebt(){
  const customer_id=$('debtCustomer').value,amount=Number($('debtAmount').value),note=$('debtNote').value.trim();
- if(!customer_id||!Number.isFinite(amount)||amount<=0){msg('اختر العميل واكتب مبلغ المديونية بالأرقام');return}
- if(!confirm('تأكيد إضافة مديونية '+money(amount)+' على العميل؟'))return;
+ if(!customer_id||!Number.isFinite(amount)||amount<=0){msg('اختر العميل واكتب مبلغ مديونية صحيحًا');return}
+ if(!confirm('تأكيد إضافة مديونية بقيمة '+money(amount)+'؟'))return;
  const {error}=await supabaseClient.rpc('joker_add_customer_debt',{p_customer_id:customer_id,p_amount:amount,p_note:note});
  if(error){msg('تعذر تسجيل المديونية: '+error.message);return}
- $('debtAmount').value='';$('debtNote').value='';msg('تمت إضافة المديونية وتحديث رصيد العميل');await loadCustomers();$('statementCustomer').value=customer_id;await loadCustomerStatement();
+ $('debtAmount').value='';$('debtNote').value='';msg('تم تسجيل المديونية');await loadCustomers();$('statementCustomer').value=customer_id;await loadCustomerStatement();
 }
 async function recordPayment(){
  const customer_id=$('payCustomer').value,amount=Number($('payAmount').value),note=$('payNote').value.trim();if(!customer_id||!Number.isFinite(amount)||amount<=0){msg('اختر العميل واكتب مبلغًا صحيحًا');return}
