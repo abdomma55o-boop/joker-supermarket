@@ -245,6 +245,15 @@ async function deleteSale(table,id){
  if(error){msg("تعذر حذف الفاتورة (قد تمنع سياسة قاعدة البيانات ذلك): "+error.message);return}
  msg("تم حذف الفاتورة");await loadSales();await loadDashboard();if($("archiveMonth").value)await loadSalesArchive();await loadProfitReport();
 }
+async function setCustomerClosed(id,closed){
+ if(!ownerOnly())return;
+ const customer=customers.find(c=>c.id===id);if(!customer)return;
+ const action=closed?'إغلاق':'إعادة فتح';
+ if(!confirm(`تأكيد ${action} حساب العميل ${customer.name}؟ ${closed?'سيُمنع من البيع الآجل وتسجيل السداد الجديد، وسيظل كشف الحساب محفوظًا.':'سيُسمح بالتعامل معه مرة أخرى.'}`))return;
+ const {error}=await supabaseClient.from('joker_customers').update({is_closed:closed}).eq('id',id);
+ if(error){msg('تعذر تحديث حالة الحساب: '+error.message+' — تأكد من تنفيذ ملف SQL المرفق أولاً.');return;}
+ msg(closed?'تم إغلاق حساب العميل مع الاحتفاظ بكشف الحساب':'تمت إعادة فتح حساب العميل');await loadCustomers();
+}
 async function deleteCustomer(id){
  if(!ownerOnly())return;
  const {count,error:checkError}=await supabaseClient.from("joker_customer_ledger").select("id",{count:"exact",head:true}).eq("customer_id",id);
@@ -328,14 +337,15 @@ async function addCustomer(){
 }
 let customers=[];
 async function loadCustomers(){
- const {data,error}=await supabaseClient.from('joker_customers').select('id,name,phone,notes,created_at').order('name');
+ const {data,error}=await supabaseClient.from('joker_customers').select('id,name,phone,notes,created_at,is_closed').order('name');
  if(error){$('customersList').textContent='تعذر تحميل العملاء: '+error.message;return}
- customers=data||[];renderCustomers();const opts=customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}${c.phone?' - '+escapeHtml(c.phone):''}</option>`).join('');
- ['creditCustomer','payCustomer','statementCustomer'].forEach(id=>$(id).innerHTML=opts||'<option value="">لا يوجد عملاء</option>');
+ customers=data||[];renderCustomers();const active=customers.filter(c=>!c.is_closed);const opts=active.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}${c.phone?' - '+escapeHtml(c.phone):''}</option>`).join('');
+ ['creditCustomer','payCustomer'].forEach(id=>$(id).innerHTML=opts||'<option value="">لا يوجد عملاء نشطون</option>');
+ const allOpts=customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}${c.is_closed?' (مغلق)':''}</option>`).join('');$('statementCustomer').innerHTML=allOpts||'<option value="">لا يوجد عملاء</option>';
 }
 function renderCustomers(){
  const q=($('customerSearch').value||'').toLowerCase();const shown=customers.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.phone||'').includes(q));
- $('customersList').innerHTML=shown.map(c=>`<div class="prod"><div><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.phone||'بدون هاتف')} • ${escapeHtml(c.notes||'')}</small><small id="bal-${c.id}">الرصيد: جاري الحساب...</small></div><div><button class="blue" onclick="selectStatement('${c.id}')">كشف الحساب</button>${isOwner()?`<button class="danger" onclick="deleteCustomer('${c.id}')">حذف</button>`:''}</div></div>`).join('')||'لا يوجد عملاء';
+ $('customersList').innerHTML=shown.map(c=>`<div class="prod"><div><b>${escapeHtml(c.name)} ${c.is_closed?'<span style="color:#b42335">(حساب مغلق)</span>':''}</b><small>${escapeHtml(c.phone||'بدون هاتف')} • ${escapeHtml(c.notes||'')}</small><small id="bal-${c.id}">الرصيد: جاري الحساب...</small></div><div><button class="blue" onclick="selectStatement('${c.id}')">كشف الحساب</button>${isOwner()?`${c.is_closed?`<button class="green" onclick="setCustomerClosed('${c.id}',false)">إعادة فتح الحساب</button>`:`<button class="gray" onclick="setCustomerClosed('${c.id}',true)">إغلاق الحساب</button>`}<button class="danger" onclick="deleteCustomer('${c.id}')">حذف</button>`:''}</div></div>`).join('')||'لا يوجد عملاء';
  shown.forEach(c=>loadCustomerBalance(c.id));
 }
 async function loadCustomerBalance(id){const {data,error}=await supabaseClient.from('joker_customer_ledger').select('amount,entry_type').eq('customer_id',id);if(error)return;let b=0;(data||[]).forEach(x=>b+=x.entry_type==='credit'?Number(x.amount):-Number(x.amount));const el=$('bal-'+id);if(el)el.textContent='الرصيد المستحق: '+money(Math.max(0,b));}
@@ -343,14 +353,14 @@ function selectStatement(id){$('statementCustomer').value=id;loadCustomerStateme
 async function checkoutCredit(){
  if(!cart.length){msg('السلة فارغة؛ أضف المنتجات من تبويب البيع');return}
  const customer_id=$('creditCustomer').value,paid=Number($('creditPaid').value||0),total=cart.reduce((s,x)=>s+x.price*x.qty,0);
- if(!customer_id){msg('اختر العميل');return}if(!Number.isFinite(paid)||paid<0||paid>total){msg('قيمة المدفوع غير صحيحة');return}
+ if(!customer_id){msg('اختر العميل');return}const selectedCustomer=customers.find(c=>c.id===customer_id);if(selectedCustomer?.is_closed){msg('حساب العميل مغلق؛ أعد فتحه من قائمة العملاء أولاً');return}if(!Number.isFinite(paid)||paid<0||paid>total){msg('قيمة المدفوع غير صحيحة');return}
  if(!confirm('تأكيد البيع الآجل بإجمالي '+money(total)+' والمدفوع '+money(paid)+'؟'))return;
  const p_items=cart.map(x=>({product_id:x.id,quantity:x.qty}));const {data,error}=await supabaseClient.rpc('joker_complete_credit_sale',{p_items,p_username:userName,p_customer_id:customer_id,p_paid:paid});
  if(error){msg('تعذر تسجيل البيع الآجل: '+error.message);return}
  msg('تم تسجيل البيع الآجل بنجاح');clearCart();$('creditPaid').value='';await loadProducts();await loadCustomers();await loadMovements();await loadDashboard();
 }
 async function recordPayment(){
- const customer_id=$('payCustomer').value,amount=Number($('payAmount').value),note=$('payNote').value.trim();if(!customer_id||!Number.isFinite(amount)||amount<=0){msg('اختر العميل واكتب مبلغًا صحيحًا');return}
+ const customer_id=$('payCustomer').value,amount=Number($('payAmount').value),note=$('payNote').value.trim();if(!customer_id||!Number.isFinite(amount)||amount<=0){msg('اختر العميل واكتب مبلغًا صحيحًا');return}if(customers.find(c=>c.id===customer_id)?.is_closed){msg('حساب العميل مغلق؛ لا يمكن تسجيل سداد جديد عليه');return}
  const {error}=await supabaseClient.rpc('joker_record_customer_payment',{p_customer_id:customer_id,p_amount:amount,p_note:note});if(error){msg('تعذر تسجيل السداد: '+error.message);return}
  $('payAmount').value='';$('payNote').value='';msg('تم تسجيل السداد');await loadCustomers();await loadCustomerStatement();
 }
