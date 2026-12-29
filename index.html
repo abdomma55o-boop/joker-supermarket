@@ -18,7 +18,7 @@ h2{text-align:right;margin:0 0 13px;font-size:18px;color:#292a34}
 button{background:var(--red);color:#fff;border:0;padding:11px 16px;border-radius:12px;font-size:14px;font-weight:bold;margin:3px;cursor:pointer}button.green{background:#159b61}button.blue{background:#4657c8}button.gray{background:#555967}button:disabled{opacity:.5}
 input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedfe6;background:#fbfbfd;width:100%;font-size:15px}
 .tabs{display:flex;gap:7px;overflow-x:auto;max-width:980px;margin:12px auto;position:sticky;top:5px;z-index:5;background:#f4f5f8ef;padding:5px;border-radius:16px}
-.tabs button{flex:1;background:#fff;color:#565866;border:1px solid #e7e7ed;margin:0;padding:11px 5px}.tabs button.active{background:linear-gradient(120deg,var(--red),#c50f34);color:#fff}
+.tabs button{flex:1;background:#fff;color:#565866;border:1px solid #e7e7ed;margin:0;padding:11px 5px}.tabs button.active{background:linear-gradient(120deg,var(--red),#c50f34);color:#fff}button.danger{background:#b42335}
 .prod{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fafafd;border:1px solid #eeeeF3;padding:11px;border-radius:13px;margin:7px 0;text-align:right}
 .prod small{display:block;color:var(--muted);margin-top:5px;line-height:1.6}.stat{display:flex;gap:10px}.stat>div{flex:1;background:linear-gradient(145deg,#fff4f5,#fff);border:1px solid #ffe1e6;padding:15px 10px;border-radius:15px;text-align:center;color:#62636d;font-size:13px}.stat b{display:inline-block;margin-top:5px;font-size:20px;color:var(--red)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:var(--muted);font-size:13px}.notice{padding:10px;border-radius:10px;background:#fff4d6;color:#755400;margin:8px auto;max-width:900px}
@@ -97,6 +97,8 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{aut
 let currentUser=null,userRole="",userName="",products=[],categories=[],cart=[];
 const $=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" جنيه";
+function isOwner(){return ["owner","مالك"].includes(userRole)}
+function ownerOnly(){if(!isOwner()){msg("الحذف متاح للمالك فقط");return false}return true}
 function msg(t){$("globalMsg").textContent=t;$("globalMsg").style.display="block";setTimeout(()=>$("globalMsg").style.display="none",4500)}
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function enterApp(user){
@@ -134,7 +136,7 @@ async function loadCategories(){
  const {data,error}=await supabaseClient.from("categories").select("id,name").order("name");
  if(error){msg("خطأ تحميل الأقسام: "+error.message);return}
  categories=data||[];$("pcat").innerHTML=categories.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
- $("categoriesList").innerHTML=categories.map(c=>`<div class="prod"><b>${escapeHtml(c.name)}</b><button class="blue" onclick="editCategory('${c.id}')">تعديل الاسم</button></div>`).join("")||"لا توجد أقسام";
+ $("categoriesList").innerHTML=categories.map(c=>`<div class="prod"><b>${escapeHtml(c.name)}</b><div><button class="blue" onclick="editCategory('${c.id}')">تعديل الاسم</button>${isOwner()?`<button class="danger" onclick="deleteCategory('${c.id}')">حذف</button>`:""}</div></div>`).join("")||"لا توجد أقسام";
 }
 async function loadProducts(){
  const {data,error}=await supabaseClient.from("products").select("id,name,category_id,code,price,cost,quantity").order("name");
@@ -224,6 +226,40 @@ async function deleteStock(id){
  if(!confirm("هل تريد حذف المنتج؟"))return;const {error}=await supabaseClient.from("products").delete().eq("id",id);
  if(error){msg("تعذر حذف المنتج: "+error.message);return}await loadProducts();await loadDashboard();msg("تم حذف المنتج");
 }
+async function deleteCategory(id){
+ if(!ownerOnly())return;
+ const {count,error:checkError}=await supabaseClient.from("products").select("id",{count:"exact",head:true}).eq("category_id",id);
+ if(checkError){msg("تعذر التحقق من منتجات القسم: "+checkError.message);return}
+ if(count>0){msg("لا يمكن حذف القسم لأنه يحتوي على منتجات. انقل المنتجات لقسم آخر أولاً.");return}
+ if(!confirm("تأكيد حذف هذا القسم؟ لا يمكن التراجع عن الحذف."))return;
+ const {error}=await supabaseClient.from("categories").delete().eq("id",id);
+ if(error){msg("تعذر حذف القسم: "+error.message);return}await loadCategories();msg("تم حذف القسم");
+}
+async function deleteSale(table,id){
+ if(!ownerOnly())return;
+ if(table==="joker_credit_sales"){msg("لا يمكن حذف فاتورة آجلة من هنا لأنها مرتبطة بكشف حساب العميل؛ حفاظاً على صحة الرصيد.");return}
+ if(table!=="sales"){msg("نوع الفاتورة غير مسموح");return}
+ const label=table==="sales"?"النقدية":"الآجلة";
+ if(!confirm("تحذير: سيتم حذف فاتورة المبيعات "+label+" نهائياً من الأرشيف والتقارير. هل أنت متأكد؟"))return;
+ const {error}=await supabaseClient.from(table).delete().eq("id",id);
+ if(error){msg("تعذر حذف الفاتورة (قد تمنع سياسة قاعدة البيانات ذلك): "+error.message);return}
+ msg("تم حذف الفاتورة");await loadSales();await loadDashboard();if($("archiveMonth").value)await loadSalesArchive();await loadProfitReport();
+}
+async function deleteCustomer(id){
+ if(!ownerOnly())return;
+ const {count,error:checkError}=await supabaseClient.from("joker_customer_ledger").select("id",{count:"exact",head:true}).eq("customer_id",id);
+ if(checkError){msg("تعذر فحص كشف حساب العميل: "+checkError.message);return}
+ if(count>0){msg("لا يمكن حذف العميل لأن له حركات مالية. احتفظ بكشف الحساب أو صفِّ الحساب أولاً.");return}
+ if(!confirm("تأكيد حذف العميل؟"))return;
+ const {error}=await supabaseClient.from("joker_customers").delete().eq("id",id);
+ if(error){msg("تعذر حذف العميل: "+error.message);return}msg("تم حذف العميل");await loadCustomers();
+}
+async function deleteMovement(id){
+ if(!ownerOnly())return;
+ if(!confirm("حذف سجل حركة المخزون؟ سيبقى رصيد المنتج كما هو ولن تتغير الكمية."))return;
+ const {error}=await supabaseClient.from("joker_inventory_movements").delete().eq("id",id);
+ if(error){msg("تعذر حذف سجل الحركة: "+error.message);return}msg("تم حذف سجل الحركة فقط");await loadMovements();
+}
 async function loadSales(){
  // يعتمد على created_at لأن جدول sales الحالي لا يحتوي على sale_date.
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).toISOString();
@@ -239,7 +275,7 @@ async function loadSales(){
  $("salesList").innerHTML=rows.map(s=>{
   sum+=Number(s.total)||0;const u=s.username||"مستخدم";totals[u]=(totals[u]||0)+(Number(s.total)||0);
   const items=Array.isArray(s.items)?s.items.map(i=>`${escapeHtml(i.name||"منتج")} × ${Number(i.quantity)||1}`).join("، "):"";
-  return `<div class="prod"><div><b>${money(s.total)} • ${s.saleKind}</b><small>${escapeHtml(u)} • ${new Date(s.created_at).toLocaleString("ar-EG")}<br>${items}</small></div></div>`;
+  return `<div class="prod"><div><b>${money(s.total)} • ${s.saleKind}</b><small>${escapeHtml(u)} • ${new Date(s.created_at).toLocaleString("ar-EG")}<br>${items}</small></div>${isOwner()&&s.saleKind==="نقدي"?`<button class="danger" onclick="deleteSale('sales','${s.id}')">حذف الفاتورة</button>`:""}</div>`;
  }).join("")||"لا توجد مبيعات اليوم";
  $("todaySales").textContent=money(sum);$("todayCount").textContent=rows.length;
  $("topProduct").innerHTML=Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([u,v])=>`<div>${escapeHtml(u)}: <b>${money(v)}</b></div>`).join("")||"لا توجد مبيعات اليوم";
@@ -255,7 +291,7 @@ async function loadSalesArchive(){
  const rows=[...(cash.data||[]).map(x=>({...x,kind:"نقدي"})),...(credit.data||[]).map(x=>({...x,kind:"آجل"}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
  const total=rows.reduce((n,x)=>n+(Number(x.total)||0),0);
  $("archiveSummary").innerHTML=`<div class="stat"><div>إجمالي الشهر<br><b>${money(total)}</b></div><div>عدد الفواتير<br><b>${rows.length}</b></div></div>`;
- $("archiveList").innerHTML=rows.map(x=>{const items=Array.isArray(x.items)?x.items.map(i=>`${escapeHtml(i.name||"منتج")} × ${Number(i.quantity)||1}`).join("، "):"";return `<div class="prod"><div><b>${money(x.total)} • ${x.kind}</b><small>${escapeHtml(x.username||"مستخدم")} • ${new Date(x.created_at).toLocaleString("ar-EG")}<br>${items}</small></div></div>`}).join("")||"لا توجد فواتير في هذا الشهر";
+ $("archiveList").innerHTML=rows.map(x=>{const items=Array.isArray(x.items)?x.items.map(i=>`${escapeHtml(i.name||"منتج")} × ${Number(i.quantity)||1}`).join("، "):"";return `<div class="prod"><div><b>${money(x.total)} • ${x.kind}</b><small>${escapeHtml(x.username||"مستخدم")} • ${new Date(x.created_at).toLocaleString("ar-EG")}<br>${items}</small></div>${isOwner()&&x.kind==="نقدي"?`<button class="danger" onclick="deleteSale('sales','${x.id}')">حذف الفاتورة</button>`:""}</div>`}).join("")||"لا توجد فواتير في هذا الشهر";
 }
 async function loadDashboard(){
  $("dashTopProducts").textContent="جاري تحميل التقارير...";
@@ -299,7 +335,7 @@ async function loadCustomers(){
 }
 function renderCustomers(){
  const q=($('customerSearch').value||'').toLowerCase();const shown=customers.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.phone||'').includes(q));
- $('customersList').innerHTML=shown.map(c=>`<div class="prod"><div><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.phone||'بدون هاتف')} • ${escapeHtml(c.notes||'')}</small><small id="bal-${c.id}">الرصيد: جاري الحساب...</small></div><button class="blue" onclick="selectStatement('${c.id}')">كشف الحساب</button></div>`).join('')||'لا يوجد عملاء';
+ $('customersList').innerHTML=shown.map(c=>`<div class="prod"><div><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.phone||'بدون هاتف')} • ${escapeHtml(c.notes||'')}</small><small id="bal-${c.id}">الرصيد: جاري الحساب...</small></div><div><button class="blue" onclick="selectStatement('${c.id}')">كشف الحساب</button>${isOwner()?`<button class="danger" onclick="deleteCustomer('${c.id}')">حذف</button>`:''}</div></div>`).join('')||'لا يوجد عملاء';
  shown.forEach(c=>loadCustomerBalance(c.id));
 }
 async function loadCustomerBalance(id){const {data,error}=await supabaseClient.from('joker_customer_ledger').select('amount,entry_type').eq('customer_id',id);if(error)return;let b=0;(data||[]).forEach(x=>b+=x.entry_type==='credit'?Number(x.amount):-Number(x.amount));const el=$('bal-'+id);if(el)el.textContent='الرصيد المستحق: '+money(Math.max(0,b));}
@@ -328,7 +364,7 @@ async function loadCustomerStatement(){
 async function loadMovements(){
  const {data,error}=await supabaseClient.from('joker_inventory_movements').select('id,product_name,change_qty,reason,created_at,created_by_name').order('created_at',{ascending:false}).limit(100);
  if(error){$('movementList').textContent='تعذر تحميل حركة المخزون: '+error.message;return}
- $('movementList').innerHTML=(data||[]).map(x=>`<div class="prod"><div><b>${escapeHtml(x.product_name||'منتج')} • ${Number(x.change_qty)>0?'+':''}${Number(x.change_qty)}</b><small>${escapeHtml(x.reason||'تعديل')} • ${new Date(x.created_at).toLocaleString('ar-EG')} • ${escapeHtml(x.created_by_name||'')}</small></div></div>`).join('')||'لا توجد حركات مسجلة بعد';
+ $('movementList').innerHTML=(data||[]).map(x=>`<div class="prod"><div><b>${escapeHtml(x.product_name||'منتج')} • ${Number(x.change_qty)>0?'+':''}${Number(x.change_qty)}</b><small>${escapeHtml(x.reason||'تعديل')} • ${new Date(x.created_at).toLocaleString('ar-EG')} • ${escapeHtml(x.created_by_name||'')}</small></div>${isOwner()?`<button class="danger" onclick="deleteMovement('${x.id}')">حذف السجل</button>`:''}</div>`).join('')||'لا توجد حركات مسجلة بعد';
 }
 async function loadStockCountForm(){
  $('stockCountList').innerHTML=products.map(p=>`<div class="prod"><div style="flex:1"><b>${escapeHtml(p.name)}</b><small>المسجل بالنظام: ${Number(p.quantity)||0}</small></div><div style="width:120px"><input id="count-${p.id}" type="number" min="0" step="1" placeholder="الفعلي"></div><button class="blue" onclick="applyStockCount('${p.id}')">حفظ الجرد</button></div>`).join('')||'لا توجد منتجات';
