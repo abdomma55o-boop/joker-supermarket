@@ -191,7 +191,17 @@ async function createUser(){
  const btn=document.querySelector("#page4 button.green");btn.disabled=true;btn.textContent="جاري إنشاء الحساب...";
  const {data,error}=await supabaseClient.functions.invoke("goker-admin-users",{body:{action:"create",name,email,password,role}});
  btn.disabled=false;btn.textContent="إضافة المستخدم";
- if(error||data?.error){msg("تعذر إنشاء المستخدم: "+(data?.error||error?.message));return}
+ if(error||data?.error){
+  let detail=data?.error||"";
+  if(error){
+   try{
+    const payload=error.context && typeof error.context.json==="function" ? await error.context.json() : null;
+    detail=payload?.error||payload?.message||detail||error.message;
+   }catch(_){detail=detail||error.message}
+  }
+  msg("تعذر إنشاء المستخدم: "+(detail||"خطأ غير معروف"));
+  return;
+ }
  ["newUserName","newUserEmail","newUserPassword"].forEach(id=>$(id).value="");msg("تم إنشاء حساب المستخدم بنجاح");await loadUsers();
 }
 async function loadUsers(){
