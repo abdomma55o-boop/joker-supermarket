@@ -18,7 +18,7 @@ h2{text-align:right;margin:0 0 13px;font-size:18px;color:#292a34}
 button{background:var(--red);color:#fff;border:0;padding:11px 16px;border-radius:12px;font-size:14px;font-weight:bold;margin:3px;cursor:pointer}button.green{background:#159b61}button.blue{background:#4657c8}button.gray{background:#555967}button:disabled{opacity:.5}
 input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedfe6;background:#fbfbfd;width:100%;font-size:15px}
 .tabs{display:flex;gap:7px;overflow-x:auto;max-width:980px;margin:12px auto;position:sticky;top:5px;z-index:5;background:#f4f5f8ef;padding:5px;border-radius:16px}
-.tabs button{flex:1;background:#fff;color:#565866;border:1px solid #e7e7ed;margin:0;padding:11px 5px}.tabs button.active{background:linear-gradient(120deg,var(--red),#c50f34);color:#fff}button.danger{background:#b42335}
+.tabs button{flex:1;background:#fff;color:#565866;border:1px solid #e7e7ed;margin:0;padding:11px 5px}.tabs button.active{background:linear-gradient(120deg,var(--red),#c50f34);color:#fff}
 .prod{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fafafd;border:1px solid #eeeeF3;padding:11px;border-radius:13px;margin:7px 0;text-align:right}
 .prod small{display:block;color:var(--muted);margin-top:5px;line-height:1.6}.stat{display:flex;gap:10px}.stat>div{flex:1;background:linear-gradient(145deg,#fff4f5,#fff);border:1px solid #ffe1e6;padding:15px 10px;border-radius:15px;text-align:center;color:#62636d;font-size:13px}.stat b{display:inline-block;margin-top:5px;font-size:20px;color:var(--red)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:var(--muted);font-size:13px}.notice{padding:10px;border-radius:10px;background:#fff4d6;color:#755400;margin:8px auto;max-width:900px}
@@ -52,10 +52,10 @@ input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedf
 </div>
 <div id="page1">
 <div class="card"><div class="stat"><div>مبيعات اليوم<br><b id="todaySales">0 جنيه</b></div><div>عدد الفواتير<br><b id="todayCount">0</b></div></div></div>
-<div class="card" id="printArea"><h2>🧾 فاتورة يحيى الجوكر</h2><p id="billUser"></p><div id="cart"></div><h2 id="total">الحساب: 0 جنيه</h2>
-<div style="text-align:center"><button class="green" onclick="checkout()">✅ تأكيد البيع</button><button onclick="clearCart()">تصفير السلة</button><button class="blue" onclick="window.print()">🖨️ طباعة الفاتورة</button></div></div>
 <div class="card"><h2>🔍 البحث عن منتج</h2><input id="search" placeholder="اكتب اسم المنتج أو الباركود..." oninput="renderProducts()"></div>
 <div class="card"><h2>🛍️ المنتجات</h2><div id="products">جاري تحميل المنتجات...</div></div>
+<div class="card" id="printArea"><h2>🧾 فاتورة يحيى الجوكر</h2><p id="billUser"></p><div id="cart"></div><h2 id="total">الحساب: 0 جنيه</h2>
+<div style="text-align:center"><button class="green" onclick="checkout()">✅ تأكيد البيع</button><button onclick="clearCart()">تصفير</button><button class="blue" onclick="window.print()">🖨️ طباعة الفاتورة</button></div></div>
 </div>
 <div id="page2" style="display:none">
 <div class="card" id="addProductCard"><h2>📦 إضافة منتج للمخزون</h2><input id="pname" placeholder="اسم المنتج"><input id="pbarcode" placeholder="الباركود (اختياري)">
@@ -65,14 +65,13 @@ input,select{padding:12px;margin:5px 0;border-radius:12px;border:1px solid #dedf
 <div class="card"><h2>📦 المخزون المشترك</h2><div id="stock">جاري تحميل المخزون...</div></div>
 <div class="card" id="categoryCard"><h2>إدارة الأقسام</h2><input id="newCategory" placeholder="اسم القسم الجديد"><button onclick="addCategory()">إضافة قسم</button><div id="categoriesList"></div></div>
 </div>
-<div id="page3" style="display:none">
-<div class="card"><h2>🗂️ أرشيف المبيعات الشهري</h2><p class="muted">اختر الشهر لعرض الفواتير النقدية والآجلة المحفوظة. الأرشيف لا يحذف أو يصفر أي بيانات.</p><input id="archiveMonth" type="month"><button class="blue" onclick="loadSalesArchive()" style="width:100%">عرض أرشيف الشهر</button><div id="archiveSummary"></div><div id="archiveList"></div></div>
-<div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div><div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div></div>
+<div id="page3" style="display:none"><div class="card"><h2>📊 مبيعات اليوم</h2><div id="salesList"></div></div><div class="card"><h2>🏆 إجمالي البيع حسب المستخدم</h2><div id="topProduct">لا توجد مبيعات اليوم</div></div></div>
 <div id="page6" style="display:none">
 <div class="card"><h2>👤 إضافة عميل</h2><input id="custName" placeholder="اسم العميل"><input id="custPhone" placeholder="رقم الهاتف (اختياري)"><input id="custNote" placeholder="ملاحظات (اختياري)"><button class="green" onclick="addCustomer()" style="width:100%">حفظ العميل</button></div>
 <div class="card"><h2>📒 العملاء والأرصدة</h2><input id="customerSearch" placeholder="بحث باسم العميل أو الهاتف" oninput="renderCustomers()"><div id="customersList">جاري تحميل العملاء...</div></div>
-<div class="card"><h2>💳 بيع آجل للعميل</h2><select id="creditCustomer"></select><p class="muted">أضف المنتجات من تبويب البيع أولاً، ثم ارجع هنا لإتمام البيع الآجل من السلة الحالية.</p><input id="creditPaid" type="number" min="0" step="0.01" placeholder="المدفوع الآن (يمكن صفر)"><button class="green" onclick="checkoutCredit()" style="width:100%">تسجيل البيع الآجل</button></div>
-<div class="card"><h2>💰 تسجيل سداد عميل</h2><select id="payCustomer"></select><input id="payAmount" type="number" min="0.01" step="0.01" placeholder="مبلغ السداد"><input id="payNote" placeholder="ملاحظة (اختياري)"><button onclick="recordPayment()" style="width:100%">تسجيل السداد</button></div>
+<div class="card"><h2>💳 بيع آجل للعميل</h2><select id="creditCustomer"></select><p class="muted">أضف المنتجات من تبويب البيع أولاً، ثم ارجع هنا لإتمام البيع الآجل من السلة الحالية.</p><label for="creditPaid">المدفوع الآن (جنيه)</label><input id="creditPaid" type="number" inputmode="decimal" min="0" step="0.01" autocomplete="off" placeholder="اكتب المبلغ بالأرقام فقط" oninput="updateCreditPreview()"><div id="creditPreview" class="muted">إجمالي الفاتورة: 0 جنيه • المتبقي: 0 جنيه</div><button class="green" onclick="checkoutCredit()" style="width:100%">تسجيل البيع الآجل</button></div>
+<div class="card"><h2>➕ إضافة مديونية على العميل</h2><select id="debtCustomer"></select><label for="debtAmount">العميل عليه (جنيه)</label><input id="debtAmount" type="number" inputmode="decimal" min="0.01" step="0.01" autocomplete="off" placeholder="اكتب المبلغ بالأرقام فقط"><input id="debtNote" placeholder="سبب المديونية (اختياري)"><button class="green" onclick="addCustomerDebt()" style="width:100%">تسجيل المديونية</button></div>
+<div class="card"><h2>💰 تسجيل سداد عميل</h2><select id="payCustomer"></select><label for="payAmount">مبلغ السداد (جنيه)</label><input id="payAmount" type="number" inputmode="decimal" min="0.01" step="0.01" autocomplete="off" placeholder="اكتب المبلغ بالأرقام فقط"><input id="payNote" placeholder="ملاحظة (اختياري)"><button onclick="recordPayment()" style="width:100%">تسجيل السداد</button></div>
 <div class="card"><h2>📜 كشف حساب العميل</h2><select id="statementCustomer"></select><button class="blue" onclick="loadCustomerStatement()">عرض كشف الحساب</button><div id="customerStatement"></div></div>
 </div>
 <div id="page7" style="display:none">
@@ -97,8 +96,6 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{aut
 let currentUser=null,userRole="",userName="",products=[],categories=[],cart=[];
 const $=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" جنيه";
-function isOwner(){return ["owner","مالك"].includes(userRole)}
-function ownerOnly(){if(!isOwner()){msg("الحذف متاح للمالك فقط");return false}return true}
 function msg(t){$("globalMsg").textContent=t;$("globalMsg").style.display="block";setTimeout(()=>$("globalMsg").style.display="none",4500)}
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function enterApp(user){
@@ -136,7 +133,7 @@ async function loadCategories(){
  const {data,error}=await supabaseClient.from("categories").select("id,name").order("name");
  if(error){msg("خطأ تحميل الأقسام: "+error.message);return}
  categories=data||[];$("pcat").innerHTML=categories.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
- $("categoriesList").innerHTML=categories.map(c=>`<div class="prod"><b>${escapeHtml(c.name)}</b><div><button class="blue" onclick="editCategory('${c.id}')">تعديل الاسم</button>${isOwner()?`<button class="danger" onclick="deleteCategory('${c.id}')">حذف</button>`:""}</div></div>`).join("")||"لا توجد أقسام";
+ $("categoriesList").innerHTML=categories.map(c=>`<div class="prod"><b>${escapeHtml(c.name)}</b><button class="blue" onclick="editCategory('${c.id}')">تعديل الاسم</button></div>`).join("")||"لا توجد أقسام";
 }
 async function loadProducts(){
  const {data,error}=await supabaseClient.from("products").select("id,name,category_id,code,price,cost,quantity").order("name");
@@ -175,6 +172,7 @@ function renderCart(){
  const total=cart.reduce((s,x)=>s+x.price*x.qty,0);
  $("cart").innerHTML=cart.map(x=>`<div class="prod"><div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} × ${x.qty} = ${money(x.price*x.qty)}</small></div><div><button onclick="changeQty('${x.id}',-1)">−</button><button onclick="changeQty('${x.id}',1)">+</button></div></div>`).join("")||"الفاتورة فارغة";
  $("total").textContent="الحساب: "+money(total);
+ updateCreditPreview();
 }
 function clearCart(){cart=[];renderCart()}
 async function checkout(){
@@ -226,49 +224,6 @@ async function deleteStock(id){
  if(!confirm("هل تريد حذف المنتج؟"))return;const {error}=await supabaseClient.from("products").delete().eq("id",id);
  if(error){msg("تعذر حذف المنتج: "+error.message);return}await loadProducts();await loadDashboard();msg("تم حذف المنتج");
 }
-async function deleteCategory(id){
- if(!ownerOnly())return;
- const {count,error:checkError}=await supabaseClient.from("products").select("id",{count:"exact",head:true}).eq("category_id",id);
- if(checkError){msg("تعذر التحقق من منتجات القسم: "+checkError.message);return}
- if(count>0){msg("لا يمكن حذف القسم لأنه يحتوي على منتجات. انقل المنتجات لقسم آخر أولاً.");return}
- if(!confirm("تأكيد حذف هذا القسم؟ لا يمكن التراجع عن الحذف."))return;
- const {error}=await supabaseClient.from("categories").delete().eq("id",id);
- if(error){msg("تعذر حذف القسم: "+error.message);return}await loadCategories();msg("تم حذف القسم");
-}
-async function deleteSale(table,id){
- if(!ownerOnly())return;
- if(table==="joker_credit_sales"){msg("لا يمكن حذف فاتورة آجلة من هنا لأنها مرتبطة بكشف حساب العميل؛ حفاظاً على صحة الرصيد.");return}
- if(table!=="sales"){msg("نوع الفاتورة غير مسموح");return}
- const label=table==="sales"?"النقدية":"الآجلة";
- if(!confirm("تحذير: سيتم حذف فاتورة المبيعات "+label+" نهائياً من الأرشيف والتقارير. هل أنت متأكد؟"))return;
- const {error}=await supabaseClient.from(table).delete().eq("id",id);
- if(error){msg("تعذر حذف الفاتورة (قد تمنع سياسة قاعدة البيانات ذلك): "+error.message);return}
- msg("تم حذف الفاتورة");await loadSales();await loadDashboard();if($("archiveMonth").value)await loadSalesArchive();await loadProfitReport();
-}
-async function setCustomerClosed(id,closed){
- if(!ownerOnly())return;
- const customer=customers.find(c=>c.id===id);if(!customer)return;
- const action=closed?'إغلاق':'إعادة فتح';
- if(!confirm(`تأكيد ${action} حساب العميل ${customer.name}؟ ${closed?'سيُمنع من البيع الآجل وتسجيل السداد الجديد، وسيظل كشف الحساب محفوظًا.':'سيُسمح بالتعامل معه مرة أخرى.'}`))return;
- const {error}=await supabaseClient.from('joker_customers').update({is_closed:closed}).eq('id',id);
- if(error){msg('تعذر تحديث حالة الحساب: '+error.message+' — تأكد من تنفيذ ملف SQL المرفق أولاً.');return;}
- msg(closed?'تم إغلاق حساب العميل مع الاحتفاظ بكشف الحساب':'تمت إعادة فتح حساب العميل');await loadCustomers();
-}
-async function deleteCustomer(id){
- if(!ownerOnly())return;
- const {count,error:checkError}=await supabaseClient.from("joker_customer_ledger").select("id",{count:"exact",head:true}).eq("customer_id",id);
- if(checkError){msg("تعذر فحص كشف حساب العميل: "+checkError.message);return}
- if(count>0){msg("لا يمكن حذف العميل لأن له حركات مالية. احتفظ بكشف الحساب أو صفِّ الحساب أولاً.");return}
- if(!confirm("تأكيد حذف العميل؟"))return;
- const {error}=await supabaseClient.from("joker_customers").delete().eq("id",id);
- if(error){msg("تعذر حذف العميل: "+error.message);return}msg("تم حذف العميل");await loadCustomers();
-}
-async function deleteMovement(id){
- if(!ownerOnly())return;
- if(!confirm("حذف سجل حركة المخزون؟ سيبقى رصيد المنتج كما هو ولن تتغير الكمية."))return;
- const {error}=await supabaseClient.from("joker_inventory_movements").delete().eq("id",id);
- if(error){msg("تعذر حذف سجل الحركة: "+error.message);return}msg("تم حذف سجل الحركة فقط");await loadMovements();
-}
 async function loadSales(){
  // يعتمد على created_at لأن جدول sales الحالي لا يحتوي على sale_date.
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).toISOString();
@@ -284,23 +239,10 @@ async function loadSales(){
  $("salesList").innerHTML=rows.map(s=>{
   sum+=Number(s.total)||0;const u=s.username||"مستخدم";totals[u]=(totals[u]||0)+(Number(s.total)||0);
   const items=Array.isArray(s.items)?s.items.map(i=>`${escapeHtml(i.name||"منتج")} × ${Number(i.quantity)||1}`).join("، "):"";
-  return `<div class="prod"><div><b>${money(s.total)} • ${s.saleKind}</b><small>${escapeHtml(u)} • ${new Date(s.created_at).toLocaleString("ar-EG")}<br>${items}</small></div>${isOwner()&&s.saleKind==="نقدي"?`<button class="danger" onclick="deleteSale('sales','${s.id}')">حذف الفاتورة</button>`:""}</div>`;
+  return `<div class="prod"><div><b>${money(s.total)} • ${s.saleKind}</b><small>${escapeHtml(u)} • ${new Date(s.created_at).toLocaleString("ar-EG")}<br>${items}</small></div></div>`;
  }).join("")||"لا توجد مبيعات اليوم";
  $("todaySales").textContent=money(sum);$("todayCount").textContent=rows.length;
  $("topProduct").innerHTML=Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([u,v])=>`<div>${escapeHtml(u)}: <b>${money(v)}</b></div>`).join("")||"لا توجد مبيعات اليوم";
-}
-async function loadSalesArchive(){
- const v=$("archiveMonth").value;if(!v){msg("اختر الشهر أولاً");return}
- const [yy,mm]=v.split("-").map(Number),start=new Date(yy,mm-1,1),end=new Date(yy,mm,1);
- const [cash,credit]=await Promise.all([
-  supabaseClient.from("sales").select("id,username,items,total,created_at").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).order("created_at",{ascending:false}),
-  supabaseClient.from("joker_credit_sales").select("id,username,items,total,created_at").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).order("created_at",{ascending:false})
- ]);
- if(cash.error||credit.error){$("archiveSummary").textContent="تعذر تحميل الأرشيف: "+(cash.error?.message||credit.error?.message);return}
- const rows=[...(cash.data||[]).map(x=>({...x,kind:"نقدي"})),...(credit.data||[]).map(x=>({...x,kind:"آجل"}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
- const total=rows.reduce((n,x)=>n+(Number(x.total)||0),0);
- $("archiveSummary").innerHTML=`<div class="stat"><div>إجمالي الشهر<br><b>${money(total)}</b></div><div>عدد الفواتير<br><b>${rows.length}</b></div></div>`;
- $("archiveList").innerHTML=rows.map(x=>{const items=Array.isArray(x.items)?x.items.map(i=>`${escapeHtml(i.name||"منتج")} × ${Number(i.quantity)||1}`).join("، "):"";return `<div class="prod"><div><b>${money(x.total)} • ${x.kind}</b><small>${escapeHtml(x.username||"مستخدم")} • ${new Date(x.created_at).toLocaleString("ar-EG")}<br>${items}</small></div>${isOwner()&&x.kind==="نقدي"?`<button class="danger" onclick="deleteSale('sales','${x.id}')">حذف الفاتورة</button>`:""}</div>`}).join("")||"لا توجد فواتير في هذا الشهر";
 }
 async function loadDashboard(){
  $("dashTopProducts").textContent="جاري تحميل التقارير...";
@@ -337,30 +279,44 @@ async function addCustomer(){
 }
 let customers=[];
 async function loadCustomers(){
- const {data,error}=await supabaseClient.from('joker_customers').select('id,name,phone,notes,created_at,is_closed').order('name');
+ const {data,error}=await supabaseClient.from('joker_customers').select('id,name,phone,notes,created_at').order('name');
  if(error){$('customersList').textContent='تعذر تحميل العملاء: '+error.message;return}
- customers=data||[];renderCustomers();const active=customers.filter(c=>!c.is_closed);const opts=active.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}${c.phone?' - '+escapeHtml(c.phone):''}</option>`).join('');
- ['creditCustomer','payCustomer'].forEach(id=>$(id).innerHTML=opts||'<option value="">لا يوجد عملاء نشطون</option>');
- const allOpts=customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}${c.is_closed?' (مغلق)':''}</option>`).join('');$('statementCustomer').innerHTML=allOpts||'<option value="">لا يوجد عملاء</option>';
+ customers=data||[];renderCustomers();const opts=customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}${c.phone?' - '+escapeHtml(c.phone):''}</option>`).join('');
+ ['creditCustomer','debtCustomer','payCustomer','statementCustomer'].forEach(id=>$(id).innerHTML=opts||'<option value="">لا يوجد عملاء</option>');
 }
 function renderCustomers(){
  const q=($('customerSearch').value||'').toLowerCase();const shown=customers.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.phone||'').includes(q));
- $('customersList').innerHTML=shown.map(c=>`<div class="prod"><div><b>${escapeHtml(c.name)} ${c.is_closed?'<span style="color:#b42335">(حساب مغلق)</span>':''}</b><small>${escapeHtml(c.phone||'بدون هاتف')} • ${escapeHtml(c.notes||'')}</small><small id="bal-${c.id}">الرصيد: جاري الحساب...</small></div><div><button class="blue" onclick="selectStatement('${c.id}')">كشف الحساب</button>${isOwner()?`${c.is_closed?`<button class="green" onclick="setCustomerClosed('${c.id}',false)">إعادة فتح الحساب</button>`:`<button class="gray" onclick="setCustomerClosed('${c.id}',true)">إغلاق الحساب</button>`}<button class="danger" onclick="deleteCustomer('${c.id}')">حذف</button>`:''}</div></div>`).join('')||'لا يوجد عملاء';
+ $('customersList').innerHTML=shown.map(c=>`<div class="prod"><div><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.phone||'بدون هاتف')} • ${escapeHtml(c.notes||'')}</small><small id="bal-${c.id}">الرصيد: جاري الحساب...</small></div><button class="blue" onclick="selectStatement('${c.id}')">كشف الحساب</button></div>`).join('')||'لا يوجد عملاء';
  shown.forEach(c=>loadCustomerBalance(c.id));
 }
 async function loadCustomerBalance(id){const {data,error}=await supabaseClient.from('joker_customer_ledger').select('amount,entry_type').eq('customer_id',id);if(error)return;let b=0;(data||[]).forEach(x=>b+=x.entry_type==='credit'?Number(x.amount):-Number(x.amount));const el=$('bal-'+id);if(el)el.textContent='الرصيد المستحق: '+money(Math.max(0,b));}
 function selectStatement(id){$('statementCustomer').value=id;loadCustomerStatement()}
+function updateCreditPreview(){
+ const total=cart.reduce((s,x)=>s+x.price*x.qty,0);
+ const raw=$('creditPaid').value;const paid=raw===""?0:Number(raw);
+ const valid=Number.isFinite(paid)&&paid>=0&&paid<=total;
+ const remaining=valid?total-paid:total;
+ const el=$('creditPreview');if(el)el.textContent='إجمالي الفاتورة: '+money(total)+' • المدفوع الآن: '+money(valid?paid:0)+' • المتبقي: '+money(remaining)+(valid?'':' • راجع مبلغ المدفوع');
+}
 async function checkoutCredit(){
  if(!cart.length){msg('السلة فارغة؛ أضف المنتجات من تبويب البيع');return}
  const customer_id=$('creditCustomer').value,paid=Number($('creditPaid').value||0),total=cart.reduce((s,x)=>s+x.price*x.qty,0);
- if(!customer_id){msg('اختر العميل');return}const selectedCustomer=customers.find(c=>c.id===customer_id);if(selectedCustomer?.is_closed){msg('حساب العميل مغلق؛ أعد فتحه من قائمة العملاء أولاً');return}if(!Number.isFinite(paid)||paid<0||paid>total){msg('قيمة المدفوع غير صحيحة');return}
+ if(!customer_id){msg('اختر العميل');return}if(!Number.isFinite(paid)||paid<0||paid>total){msg('قيمة المدفوع غير صحيحة');return}
  if(!confirm('تأكيد البيع الآجل بإجمالي '+money(total)+' والمدفوع '+money(paid)+'؟'))return;
  const p_items=cart.map(x=>({product_id:x.id,quantity:x.qty}));const {data,error}=await supabaseClient.rpc('joker_complete_credit_sale',{p_items,p_username:userName,p_customer_id:customer_id,p_paid:paid});
  if(error){msg('تعذر تسجيل البيع الآجل: '+error.message);return}
  msg('تم تسجيل البيع الآجل بنجاح');clearCart();$('creditPaid').value='';await loadProducts();await loadCustomers();await loadMovements();await loadDashboard();
 }
+async function addCustomerDebt(){
+ const customer_id=$('debtCustomer').value,amount=Number($('debtAmount').value),note=$('debtNote').value.trim();
+ if(!customer_id||!Number.isFinite(amount)||amount<=0){msg('اختر العميل واكتب مبلغ المديونية بالأرقام');return}
+ if(!confirm('تأكيد إضافة مديونية '+money(amount)+' على العميل؟'))return;
+ const {error}=await supabaseClient.rpc('joker_add_customer_debt',{p_customer_id:customer_id,p_amount:amount,p_note:note});
+ if(error){msg('تعذر تسجيل المديونية: '+error.message);return}
+ $('debtAmount').value='';$('debtNote').value='';msg('تمت إضافة المديونية وتحديث رصيد العميل');await loadCustomers();$('statementCustomer').value=customer_id;await loadCustomerStatement();
+}
 async function recordPayment(){
- const customer_id=$('payCustomer').value,amount=Number($('payAmount').value),note=$('payNote').value.trim();if(!customer_id||!Number.isFinite(amount)||amount<=0){msg('اختر العميل واكتب مبلغًا صحيحًا');return}if(customers.find(c=>c.id===customer_id)?.is_closed){msg('حساب العميل مغلق؛ لا يمكن تسجيل سداد جديد عليه');return}
+ const customer_id=$('payCustomer').value,amount=Number($('payAmount').value),note=$('payNote').value.trim();if(!customer_id||!Number.isFinite(amount)||amount<=0){msg('اختر العميل واكتب مبلغًا صحيحًا');return}
  const {error}=await supabaseClient.rpc('joker_record_customer_payment',{p_customer_id:customer_id,p_amount:amount,p_note:note});if(error){msg('تعذر تسجيل السداد: '+error.message);return}
  $('payAmount').value='';$('payNote').value='';msg('تم تسجيل السداد');await loadCustomers();await loadCustomerStatement();
 }
@@ -374,7 +330,7 @@ async function loadCustomerStatement(){
 async function loadMovements(){
  const {data,error}=await supabaseClient.from('joker_inventory_movements').select('id,product_name,change_qty,reason,created_at,created_by_name').order('created_at',{ascending:false}).limit(100);
  if(error){$('movementList').textContent='تعذر تحميل حركة المخزون: '+error.message;return}
- $('movementList').innerHTML=(data||[]).map(x=>`<div class="prod"><div><b>${escapeHtml(x.product_name||'منتج')} • ${Number(x.change_qty)>0?'+':''}${Number(x.change_qty)}</b><small>${escapeHtml(x.reason||'تعديل')} • ${new Date(x.created_at).toLocaleString('ar-EG')} • ${escapeHtml(x.created_by_name||'')}</small></div>${isOwner()?`<button class="danger" onclick="deleteMovement('${x.id}')">حذف السجل</button>`:''}</div>`).join('')||'لا توجد حركات مسجلة بعد';
+ $('movementList').innerHTML=(data||[]).map(x=>`<div class="prod"><div><b>${escapeHtml(x.product_name||'منتج')} • ${Number(x.change_qty)>0?'+':''}${Number(x.change_qty)}</b><small>${escapeHtml(x.reason||'تعديل')} • ${new Date(x.created_at).toLocaleString('ar-EG')} • ${escapeHtml(x.created_by_name||'')}</small></div></div>`).join('')||'لا توجد حركات مسجلة بعد';
 }
 async function loadStockCountForm(){
  $('stockCountList').innerHTML=products.map(p=>`<div class="prod"><div style="flex:1"><b>${escapeHtml(p.name)}</b><small>المسجل بالنظام: ${Number(p.quantity)||0}</small></div><div style="width:120px"><input id="count-${p.id}" type="number" min="0" step="1" placeholder="الفعلي"></div><button class="blue" onclick="applyStockCount('${p.id}')">حفظ الجرد</button></div>`).join('')||'لا توجد منتجات';
@@ -428,7 +384,7 @@ async function importSupermarketCatalog(){
  }catch(e){msg("حصلت مشكلة أثناء الإضافة: "+(e.message||e));await loadCategories();await loadProducts()}
  finally{btn.disabled=false;btn.textContent="إضافة المنتجات والأقسام الأساسية"}
 }
-$("todayDate").textContent=new Date().toLocaleDateString("ar-EG");if($("archiveMonth"))$("archiveMonth").value=new Date().toISOString().slice(0,7);$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});renderCart();restoreLogin();
+$("todayDate").textContent=new Date().toLocaleDateString("ar-EG");$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});renderCart();restoreLogin();
 </script>
 </body>
 </html>
